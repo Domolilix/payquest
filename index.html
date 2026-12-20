@@ -22,6 +22,10 @@ img.sp{image-rendering:pixelated;display:block}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #9a6a00}
 .btn.alt{background:var(--cyan);box-shadow:0 4px 0 #148a80}.btn.ghost{background:var(--panel);color:var(--ink);box-shadow:0 4px 0 #120e33}
 .btn[disabled]{opacity:.4;cursor:default}
+@media (max-width:600px){header.hud{position:static;padding:8px 12px;gap:8px}.chips{order:3;flex-basis:100%}.logo img{width:84px!important;height:20px!important}.logo span{font-size:11px}
+#mapView{padding-top:12px}#mapView p.lead{font-size:18px}.legend{font-size:16px;gap:4px 10px}.pcbar span{font-size:17px}
+.ctl{position:sticky;bottom:0;z-index:15;background:#0f0c2bf2;margin:16px -16px 0;padding:10px 16px;border-top:3px solid var(--line)}.ctl .btn{padding:10px}}
+.chip{white-space:nowrap}button,a{touch-action:manipulation}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
