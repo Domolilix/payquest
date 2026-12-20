@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PayQuest – the card payment journey</title>
+<meta name="claude:search" content="A pixel-art, retro video-game explainer of card payments built on the four-corner model: cardholder, merchant, acquirer, network and issuer. The player picks a payment instrument, card type and acceptance channel, then follows the message through the acquirer switch, Visa or Mastercard, issuer checks, clearing, settlement and an optional dispute level, with a quiz after each scenario. Each step has a deep-dive panel where admins can attach learning links.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#16123a;--bg2:#221c55;--panel:#2b2468;--ink:#fff4e0;--dim:#b9b0e6;--gold:#ffcc3d;--cyan:#3ee0d0;--pink:#ff5d8f;--green:#3ddc84;--red:#ff4d6d;--line:#0d0a24;--px:"Press Start 2P",monospace;--vt:"VT323",monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:21px/1.25 var(--vt);overflow-x:clip}
+body{--g1:#2a2270;--ph:#3ee0d0;background:radial-gradient(#ffffff10 1px,transparent 1px) 0 0/16px 16px,linear-gradient(165deg,var(--g1),var(--bg) 70%) fixed;min-height:100vh;transition:background-color .4s}
+body[data-ph=req]{--g1:#0e5a6e;--ph:#3ee0d0}body[data-ph=rsp]{--g1:#136040;--ph:#3ddc84}body[data-ph=rspko]{--g1:#6b1630;--ph:#ff4d6d}
+body[data-ph=clr]{--g1:#7a440c;--ph:#ff9f43}body[data-ph=stl]{--g1:#6b5808;--ph:#ffcc3d}body[data-ph=dsp]{--g1:#5c1458;--ph:#ff5d8f}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+img.sp{image-rendering:pixelated;display:block}
+.btn{font:11px/1.4 var(--px);background:var(--gold);color:#1a1430;border:0;padding:12px 14px;min-height:44px;box-shadow:0 4px 0 #9a6a00,4px 4px 0 4px var(--line);text-transform:none}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #9a6a00}
+.btn.alt{background:var(--cyan);box-shadow:0 4px 0 #148a80}.btn.ghost{background:var(--panel);color:var(--ink);box-shadow:0 4px 0 #120e33}
+.btn[disabled]{opacity:.4;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.hud{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 16px;background:#0f0c2bee;border-bottom:4px solid var(--line)}
+.logo{font:14px var(--px);color:var(--gold);letter-spacing:1px;text-shadow:3px 3px 0 var(--pink);white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.chip{font:9px/1 var(--px);padding:6px 8px;background:var(--panel);border:2px solid var(--cyan);color:var(--cyan)}
+.stat{font:10px var(--px);color:var(--gold);white-space:nowrap}
+.hud .tools{display:flex;gap:8px}
+.hud .tools button{font:9px var(--px);background:var(--panel);border:2px solid var(--dim);padding:8px;min-height:36px}
+.hud .tools button.on{border-color:var(--pink);color:var(--pink)}
+</style>
+<header class="hud">
+  <div class="logo"><img id="hpsLogo" alt="HPS" width="116" height="28" style="width:116px;height:28px"><i></i><span>PAYQUEST</span></div>
+  <div class="chips" id="chips"></div>
+  <div class="stat" id="xp">XP 0</div>
+  <div class="tools">
+    <button id="bMap" title="Back to the four-corner map">MAP</button>
+    <button id="bLog" title="Scenarios cleared">LOG</button>
+    <button id="bSnd" title="Sound on/off">SND</button>
+    <button id="bAdm" title="Sign in">LOGIN</button>
+  </div>
+</header>
+
+<style>
+#mapView{max-width:1100px;margin:0 auto;padding:18px 16px 30px}
+#mapView h1{font:clamp(16px,3vw,26px)/1.3 var(--px);margin:6px 0 6px;color:var(--ink);text-shadow:4px 4px 0 var(--line)}
+#mapView p.lead{margin:0 0 14px;color:var(--dim);max-width:62ch}
+.vp{position:relative;overflow:hidden;border:4px solid var(--line);background:linear-gradient(#2a2270,#1b1650 60%,#14103c);box-shadow:8px 8px 0 var(--line)}
+#world{position:relative;aspect-ratio:16/10;min-height:430px;transition:transform .75s cubic-bezier(.6,0,.3,1)}
+#world svg{position:absolute;inset:0;width:100%;height:100%}
+#world .ln{stroke:var(--ph);transition:stroke .4s,stroke-width .3s;stroke-width:4;stroke-dasharray:8 8;animation:dash 1.2s linear infinite;fill:none;vector-effect:non-scaling-stroke}
+@keyframes dash{to{stroke-dashoffset:-16}}
+#world .ln.act{stroke-width:9;stroke:#fff;animation-duration:.35s}
+#world .on1{display:none}#world.onus .on1{display:inline}#world.onus .nt,#world.onus [data-k=net]{display:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 12px;font-size:18px;color:var(--dim)}.legend i{display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-1px;border:2px solid var(--line)}
+.lbl{position:absolute;transform:translate(-50%,-50%);font:8px/1.3 var(--px);color:var(--dim);background:#14103ccc;padding:4px 6px;white-space:nowrap}
+.actor{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:6px}
+.actor .pad{background:var(--panel);border:4px solid var(--line);padding:8px;box-shadow:4px 4px 0 var(--line);transition:transform .15s}
+.actor:hover .pad,.actor:focus-visible .pad,.actor.hot .pad{transform:translateY(-4px);border-color:var(--gold)}
+.actor span{font:10px var(--px);color:var(--gold);text-shadow:2px 2px 0 var(--line)}
+.actor .pad img{animation:bob 1.6s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(-3px)}}
+#go{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:clamp(14px,2.2vw,20px) var(--px);padding:18px 22px;animation:pulse 1.1s steps(2) infinite}
+@keyframes pulse{50%{box-shadow:0 4px 0 #9a6a00,4px 4px 0 4px var(--line),0 0 0 8px #ffcc3d55}}
+#tip{position:absolute;z-index:5;max-width:min(320px,80%);background:#0f0c2b;border:3px solid var(--gold);padding:10px 12px;font-size:19px;line-height:1.2;pointer-events:none;display:none;box-shadow:4px 4px 0 var(--line)}
+#tip b{font:10px/1.6 var(--px);color:var(--gold);display:block;margin-bottom:4px}
+#runner{position:absolute;transform:translate(-50%,-50%);z-index:4;display:none;transition:left .8s steps(10),top .8s steps(10)}
+.under{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:18px}
+.card{background:var(--panel);border:4px solid var(--line);padding:12px 14px;box-shadow:4px 4px 0 var(--line)}
+.card h3{font:10px/1.5 var(--px);color:var(--cyan);margin:0 0 8px}
+.card ul{margin:0;padding-left:18px}
+.bar{height:12px;background:#120e33;border:2px solid var(--line);margin:4px 0 8px}.bar i{display:block;height:100%;background:var(--green)}
+@media (max-width:640px){#world{aspect-ratio:4/5}.lbl{font-size:7px}}
+</style>
+<main id="mapView">
+  <h1>The card payment journey, one level at a time</h1>
+  <p class="lead">Hover or tap each actor of the four-corner model to meet it, then press LET'S GO to follow a payment from the cardholder's pocket to the merchant's bank account, through Visa or Mastercard.</p>
+  <div class="legend"><span><i style="background:#3ee0d0"></i>Authorization request</span><span><i style="background:#3ddc84"></i>Authorization response</span><span><i style="background:#ff9f43"></i>Clearing files</span><span><i style="background:#ffcc3d"></i>Settlement funds</span><span><i style="background:#ff5d8f"></i>Dispute</span></div>
+  <div class="vp" id="vp">
+    <div id="world">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <line class="ln" id="s-ch-mer" x1="17" y1="76" x2="83" y2="76"/>
+        <line class="ln" id="s-acq-mer" x1="83" y1="76" x2="83" y2="24"/>
+        <line class="ln nt" id="s-acq-net" x1="83" y1="24" x2="50" y2="24"/>
+        <line class="ln nt" id="s-iss-net" x1="50" y1="24" x2="17" y2="24"/>
+        <line class="ln on1" id="s-acq-iss" x1="83" y1="24" x2="17" y2="24"/>
+        <line class="ln" id="s-ch-iss" x1="17" y1="24" x2="17" y2="76"/>
+      </svg>
+      <div class="lbl" style="left:50%;top:76%">Payment instrument</div>
+      <div class="lbl" style="left:83%;top:50%">Acceptance contract</div>
+      <div class="lbl" style="left:17%;top:50%">Cardholder contract</div>
+      <div class="lbl" id="topLbl" style="left:50%;top:9%">Authorization · clearing · settlement</div>
+      <div id="actors"></div>
+      <button class="btn" id="go">LET'S GO</button>
+      <div id="runner"></div>
+      <div id="tip"></div>
+    </div>
+  </div>
+  <div class="under">
+    <div class="card"><h3>What you'll unlock</h3><ul><li>3 instruments × 3 card types</li><li>10 acceptance channels, chip to subscription</li><li>On-Us, Visa and Mastercard routes</li><li>Dual and single message, stand-in, declines</li><li>Clearing, settlement and a dispute bonus level</li></ul></div>
+    <div class="card"><h3>Your progress</h3><div id="prog"></div></div>
+    <div class="card"><h3>How to play</h3><ul><li>Click the text box or NEXT to advance</li><li>DETAILS opens the deep dive and learning links</li><li>Ask HPS Academy from any DETAILS panel</li><li>A quiz closes every scenario: 20 XP per right answer</li></ul></div>
+  </div>
+</main>
+
+<style>
+#stage{display:none;max-width:1100px;margin:0 auto;padding:16px 16px 40px}
+body.st #stage{display:block}body.st #mapView{display:none}
+.lvh{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.lvh .pad{background:var(--panel);border:4px solid var(--line);padding:8px;box-shadow:4px 4px 0 var(--line)}
+.lvh small{font:9px var(--px);color:var(--pink);display:block;margin-bottom:6px}
+.lvh h2{font:clamp(12px,2.2vw,18px)/1.4 var(--px);margin:0}
+.strip{overflow-x:auto;border:4px solid var(--line);background:linear-gradient(var(--g1),#1b1650);box-shadow:6px 6px 0 var(--line);padding:56px 12px 14px;scroll-behavior:smooth}
+.sin{position:relative;display:flex;gap:14px;width:max-content;min-width:100%;justify-content:space-around}
+.comp{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1 0 116px;max-width:220px;text-align:center;position:relative}
+.comp .pad{background:#1a1546;border:4px solid #0d0a24;padding:6px;transition:border-color .2s,transform .2s}
+.comp p{margin:0;font-size:17px;line-height:1.05;color:var(--dim)}
+.comp.done .pad{border-color:color-mix(in srgb,var(--ph) 45%,transparent)}.comp.on .pad{border-color:var(--ph);transform:translateY(-4px);background:#332a7a}.comp.on p{color:var(--ink)}
+.comp:not(:last-child)::after{content:"";position:absolute;top:30px;left:calc(50% + 34px);width:calc(100% - 54px);border-top:4px dotted #3ee0d055}
+#pkt{position:absolute;top:-50px;left:0;display:flex;align-items:center;gap:6px;transition:left .6s steps(8);z-index:2;pointer-events:none}
+#pkt b{font:8px/1.2 var(--px);background:var(--ph);color:#1a1430;padding:5px 6px;white-space:nowrap;box-shadow:2px 2px 0 var(--line)}
+.dlg{margin-top:18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;background:#0f0c2b;border:4px solid var(--ink);box-shadow:0 0 0 4px var(--line),8px 8px 0 4px var(--line);padding:14px}
+.dlg .who{display:flex;flex-direction:column;align-items:center;gap:6px}
+.dlg .who span{font:8px var(--px);color:var(--gold)}
+#txt{min-height:5.2em;font-size:22px;line-height:1.22;cursor:pointer}
+#txt b{color:var(--gold);font-weight:normal}#txt em{color:var(--cyan);font-style:normal}
+#cnt{font:8px var(--px);color:var(--dim);margin-top:8px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px;align-items:center}
+.ctl .sp{flex:1}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-top:16px}
+.ch{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;text-align:left;background:var(--panel);border:4px solid var(--line);padding:10px;box-shadow:4px 4px 0 var(--line);min-height:44px}
+.ch:hover,.ch:focus-visible{border-color:var(--gold);transform:translateY(-2px)}
+.ch b{font:10px/1.4 var(--px);color:var(--gold);display:block;margin-bottom:4px}
+.ch span{font-size:18px;color:var(--dim);line-height:1.05}
+.endbox{margin-top:16px}
+.recap{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.recap .chip{font-size:8px}
+@media (max-width:600px){.dlg{grid-template-columns:1fr}.dlg .who{flex-direction:row}#txt{font-size:20px}}
+</style>
+<style>
+.phase{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;padding:10px 12px;background:#0f0c2bcc;border:4px solid var(--ph);box-shadow:4px 4px 0 var(--line)}
+.phase b{font:10px/1.4 var(--px);color:var(--ph)}
+.rail{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:18px;color:var(--dim)}
+.rail span.on{color:#1a1430;background:var(--ph);padding:0 6px}.rail small{font-size:15px;color:var(--ph)}
+.mood-happy img{animation:jump .7s steps(3) infinite}.mood-sad img{animation:shake .6s steps(2) infinite;filter:saturate(.35) brightness(.85)}
+@keyframes jump{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}@keyframes shake{0%,100%{transform:translateX(-2px)}50%{transform:translateX(2px)}}
+.bub{position:absolute;top:-30px;left:50%;transform:translateX(-50%);font:8px/1 var(--px);padding:5px 6px;white-space:nowrap;box-shadow:2px 2px 0 var(--line)}
+.mood-happy .bub{background:var(--green);color:#1a1430}.mood-sad .bub{background:var(--red);color:#fff}
+.pcbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:-4px 0 12px;padding:8px 12px;background:#0f0c2bcc;border:3px dashed #5a5490;font-size:19px;line-height:1.15}
+.pcbar.on{border:3px solid #ff8c1a;box-shadow:4px 4px 0 var(--line)}
+.lamp{width:14px;height:14px;background:#5a5490;box-shadow:0 0 0 2px var(--line);flex:none}.pcbar.on .lamp{background:#3ddc84;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{background:#1e8a52}}
+.pcbar b{font:9px/1.4 var(--px);color:#ff8c1a}.pcbar:not(.on) b{color:var(--dim)}.pcbar span{color:var(--ink);flex:1 1 260px}
+.pct{display:block;font:7px var(--px);color:#1a1430;background:linear-gradient(90deg,#ffd23f,#ff8c1a,#e5261f);padding:3px 4px;margin-top:2px}
+.scene{position:relative;height:128px;border:4px solid var(--line);border-bottom:0;overflow:hidden;background:linear-gradient(#211b62 0,#352b88 72%,#5b4026 72%,#4a331f 100%)}
+.scene .dest{position:absolute;right:28px;bottom:10px}.scene .dest.glow img{animation:glow .5s steps(2) 6 2.6s}
+@keyframes glow{50%{filter:brightness(1.6) drop-shadow(0 0 6px #ffcc3d)}}
+.scene .sign{position:absolute;right:12px;top:8px;font:8px/1.3 var(--px);background:#ff8c1a;color:#1a1430;padding:5px 7px;box-shadow:3px 3px 0 var(--line)}
+.scene .wk{position:absolute;left:10px;bottom:10px;width:64px;height:64px;animation:walkin 2.6s steps(22) forwards}
+.scene .wk.in{animation:walkin 2.6s steps(22) forwards,enter .5s 2.6s steps(5) forwards}
+.scene .wk img{position:absolute;left:0;top:0}.scene .wk .f2{animation:fr .3s steps(1) 9}.scene .wk .f1{animation:fr .3s steps(1) 9 reverse}
+@keyframes fr{0%{opacity:1}50%{opacity:0}}
+@keyframes walkin{to{left:calc(100% - 190px)}}@keyframes enter{to{transform:translateX(70px) scale(.3);opacity:0}}
+.scene .hi{position:absolute;right:100px;top:34px;font:8px var(--px);background:var(--green);color:#1a1430;padding:5px 6px;opacity:0;animation:pop .3s 3s forwards}
+@keyframes pop{to{opacity:1}}
+.ask{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.ask a.btn{text-decoration:none}
+.mail{font-size:19px;color:var(--cyan)}
+.logo{display:flex;align-items:center;gap:10px}.logo img{image-rendering:pixelated;display:block}
+.logo i{width:3px;height:22px;background:#5a5490}
+.coinfx{position:absolute;z-index:3;pointer-events:none;left:0;top:0}
+</style>
+<section id="stage" aria-live="polite">
+  <div class="lvh"><div class="pad" id="lvIcon"></div><div><small id="lvNum"></small><h2 id="lvTitle"></h2></div></div>
+  <div class="phase" id="phase"></div>
+  <div class="pcbar" id="pcbar"></div>
+  <div class="scene" id="scene" hidden></div>
+  <div class="strip" id="strip"><div class="sin" id="sin"></div></div>
+  <div class="dlg">
+    <div class="who" id="who"></div>
+    <div><div id="txt" title="Click to show the full line"></div><div id="cnt"></div></div>
+  </div>
+  <div class="ctl" id="ctl"></div>
+  <div id="choices" class="choices"></div>
+</section>
+
+<style>
+#modal{position:fixed;inset:0;z-index:50;background:#08061acc;display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto}
+#modal.open{display:flex}
+.mbox{width:min(820px,100%);background:#0f0c2b;border:4px solid var(--gold);box-shadow:8px 8px 0 var(--line);padding:18px 18px 22px;position:relative}
+.mbox h2{font:clamp(11px,2vw,15px)/1.5 var(--px);color:var(--gold);margin:0 44px 12px 0}
+.mbox h3{font:10px/1.5 var(--px);color:var(--cyan);margin:18px 0 8px}
+.mbox p,.mbox li{font-size:20px;line-height:1.2}
+.mbox ul{padding-left:20px}
+.mbox table{border-collapse:collapse;width:100%;font-size:18px}
+.mbox td,.mbox th{border:2px solid #2b2468;padding:4px 6px;text-align:left;vertical-align:top}
+.mbox th{font:8px/1.4 var(--px);color:var(--gold)}
+.mbox code{color:var(--pink)}
+.x{position:absolute;top:10px;right:10px;width:40px;height:40px;background:var(--pink);border:0;font:12px var(--px);color:#1a1430}
+.links a{color:var(--cyan)}.links li{margin:4px 0}
+.adm{background:#1a1546;border:2px dashed var(--pink);padding:10px;margin-top:10px;display:grid;gap:8px}
+.adm input{font:18px var(--vt);background:#0f0c2b;color:var(--ink);border:2px solid var(--dim);padding:8px;min-height:44px;width:100%}
+.adm small,.note{font-size:17px;color:var(--dim)}
+.del{background:none;border:0;color:var(--red);font:8px var(--px);margin-left:8px;padding:6px}
+.qo{display:block;width:100%;text-align:left;background:var(--panel);border:3px solid var(--line);padding:10px 12px;margin:8px 0;font-size:20px;min-height:44px}
+.qo.ok{border-color:var(--green);background:#1e5a3d}.qo.ko{border-color:var(--red);background:#5a1e2e}
+.qmeta{font:8px var(--px);color:var(--dim)}
+.big{font:clamp(18px,4vw,30px) var(--px);color:var(--gold);margin:12px 0}
+</style>
+<div id="modal" role="dialog" aria-modal="true"><div class="mbox"><button class="x" id="mx" aria-label="Close">X</button><div id="mc"></div></div></div>
+
+<script src="config.js"></script>
+<script>
+{
+/* ---------- pixel sprites ---------- */
+const PAL={k:'#1a1430',w:'#fff4e0',s:'#f2b48a',h:'#5a3220',b:'#3a7bff',B:'#1f3f9e',y:'#ffcc3d',Y:'#c98d14',r:'#ff4d6d',g:'#3ddc84',G:'#1e8a52',c:'#3ee0d0',p:'#ff7ab0',o:'#8b86a8',O:'#4b4670',n:'#8a5a2b'};
+const SP={
+person:["......kkkk","....kkhhhhkk","...khhhhhhhhk","...khssssssk","...kskksskksk","...kssssssssk","....kssrrssk",".....kssssk","...kkbbbbbbkk","..kbbbbbbbbbbk",".kbbkbbbbbbkbbk",".kskkbbbbbbkksk","..k.kBBBBBBk.k","....kBBkkBBk","....kBBkkBBk","...kkkk..kkkk"],
+happy:["......kkkk","....kkhhhhkk","...khhhhhhhhk","...khssssssk","...kskksskksk","...kskssssksk","....kskkkksk",".....kssssk","...kkbbbbbbkk","..kbbbbbbbbbbk","kskbbbbbbbbbbksk","kskkbbbbbbbbkksk","..k.kBBBBBBk.k","....kBBkkBBk","....kBBkkBBk","...kkkk..kkkk"],
+sad:["......kkkk","....kkhhhhkk","...khhhhhhhhk","...khssssssk","...kskksskksk","...kcskkkkscsk","...ckskssksck",".....kssssk","...kkbbbbbbkk","..kbbbbbbbbbbk",".kbbkbbbbbbkbbk",".kskkbbbbbbkksk","..k.kBBBBBBk.k","....kBBkkBBk","....kBBkkBBk","...kkkk..kkkk"],
+walk1:["......kkkk","....kkhhhhkk","...khhhhhhhhk","...khssssssk","...kskksskksk","...kssssssssk","....kssrrssk",".....kssssk","...kkbbbbbbkk","..kbbbbbbbbbbk",".kbbkbbbbbbkbbk",".kskkbbbbbbkksk","....kBBBBBBk","...kBBk..kBBk","..kBBk....kBBk","..kkkk....kkkk"],
+walk2:["......kkkk","....kkhhhhkk","...khhhhhhhhk","...khssssssk","...kskksskksk","...kssssssssk","....kssrrssk",".....kssssk","...kkbbbbbbkk","..kbbbbbbbbbbk","..kbkbbbbbbkbk","..kskbbbbbbksk","....kBBBBBBk",".....kBBBBk",".....kBBBBk",".....kkkkkk"],
+shop:["..kkkkkkkkkkkk",".krwrwrwrwrwrwk","krwrwrwrwrwrwrwk","kkkkkkkkkkkkkkkk",".kwwwwwwwwwwwwk",".kwcccwwwkkkkwk",".kwcccwwwknnkwk",".kwcccwwwknnkwk",".kwwwwwwwknnkwk",".kwyywwwwknykwk",".kwwwwwwwknnkwk","kkkkkkkkkkkkkkkk","kOOOOOOOOOOOOOOk","kkkkkkkkkkkkkkkk"],
+bank:[".......kk",".....kkyykk","...kkyyyyyykk",".kkyyyyyyyyyykk","kkkkkkkkkkkkkkkk",".kwwkkwwkkwwkkwk",".kwwk.kwwk.kwwk",".kwwk.kwwk.kwwk",".kwwk.kwwk.kwwk",".kwwk.kwwk.kwwk",".kwwkkwwkkwwkkwk","kkkkkkkkkkkkkkkk","kOOOOOOOOOOOOOOk","kkkkkkkkkkkkkkkk"],
+globe:[".....kkkkkk","...kkbbcbbbkk","..kbbccbbbgbk",".kbgggbbbggbbk",".kbggggbbgggbk","kbbgggbbbbggbbk","kbbbggbbbbbbbbk","kbbbbbbbggbbbbk","kbbbbbbgggggbbk",".kbbbbbggggbbk",".kbbbbbbgggbbk","..kbbbbbbbbbk","...kkbbbbbkk",".....kkkkkk"],
+card:["","kkkkkkkkkkkkkkkk","kbbbbbbbbbbbbbbk","kbyyybbbbbbbbbbk","kbyYybbbbbbbbbbk","kbyyybbbbbbbbbbk","kbbbbbbbbbbbbbbk","kbwwbwwbwwbwwbbk","kbbbbbbbbbbbbbbk","kbbbbbbbbbbrryyk","kkkkkkkkkkkkkkkk"],
+phone:["....kkkkkkkk","....kOOOOOOk","....kcccccck","....kccwccck","....kcwwwcck","....kccwccck","....kcccccck","....kcccccck","....kcccccck","....kOOOOOOk","....kOOwwOOk","....kkkkkkkk"],
+key:["","..kkkk",".kyyyyk","kyykkyyk","kyk..kyk","kyykkyykkkkkkkkk",".kyyyyyyyyyyyyyk","..kkkkkkkkykykyk","..........kkkkk"],
+pos:["...kkkkkkkkkk","...kOOOOOOOOk","...kOggggggOk","...kOgGgggGOk","...kOOOOOOOOk","...kOwOwOwOOk","...kOOOOOOOOk","...kOwOwOwOOk","...kOOOOOOOOk","...kOwOwOrOgk","...kOOOOOOOOk","...kkkkkkkkkk"],
+server:["..kkkkkkkkkkkk","..kOOOOOOOOOOk","..kOgOOOkkkkOk","..kOOOOOOOOOOk","..kkkkkkkkkkkk","..kOOOOOOOOOOk","..kOcOOOkkkkOk","..kOOOOOOOOOOk","..kkkkkkkkkkkk","..kOOOOOOOOOOk","..kOyOOOkkkkOk","..kOOOOOOOOOOk","..kkkkkkkkkkkk"],
+web:["kkkkkkkkkkkkkkkk","krkykgkOOOOOOOOk","kkkkkkkkkkkkkkkk","kwwwwwwwwwwwwwwk","kwbbbbbbwwwwwwwk","kwwwwwwwwwwwwwwk","kwOOOOOOOOOOwwwk","kwwwwwwwwwwwwwwk","kwOOOOOOOwwwwwwk","kwwwwwwwwwggggwk","kwwwwwwwwwggggwk","kkkkkkkkkkkkkkkk"],
+mail:["","kkkkkkkkkkkkkk","kwkwwwwwwwwkwk","kwwkwwwwwwkwwk","kwwwkwwwwkwwwk","kwwwwkkkkwwwwk","kwwwwwwwwwwwwk","kkkkkkkkkkkkkk"],
+coin:["","...kkkkk","..kyyyyyk",".kyyYYYyyk",".kyYyyyyyk",".kyyYYyyyk",".kyyyyYyyk",".kyYYYyyyk","..kyyyyyk","...kkkkk"],
+atm:["kkkkkkkkkkkkkk","kbbbbbbbbbbbbk","kbkkkkkkkkkkbk","kbkcccccccckbk","kbkccwcccwckbk","kbkcccccccckbk","kbkkkkkkkkkkbk","kbbbbbbbbbbbbk","kbwbwbwbbkkkbk","kbwbwbwbbbbbbk","kbbbbbbkkkkkbk","kbbbbbbkggkbbk","kkkkkkkkkkkkkk"],
+hsm:["....kkkkkk","...kOOOOOOk","...kOk..kOk","...kOk..kOk","..kkkkkkkkkk","..kyyyyyyyyk","..kyyykkyyyk","..kyyykkyyyk","..kyyyykyyyk","..kyyyyyyyyk","..kkkkkkkkkk"],
+file:["..kkkkkkkk","..kwwwwwwkk","..kwOOOOwkwk","..kwwwwwwkkkk","..kwOOOOOOwk","..kwwwwwwwwk","..kwOOOOOOwk","..kwwwwwwwwk","..kwOOOOwwwk","..kwwwwwwwwk","..kkkkkkkkkk"],
+gear:["......kkk","..kk.kOOOk.kk",".kOOkOOOOOkOOk",".kOOOOOOOOOOOk","..kOOOkkkOOOk",".kOOOk...kOOOk",".kOOOk...kOOOk",".kOOOk...kOOOk","..kOOOkkkOOOk",".kOOOOOOOOOOOk",".kOOkOOOOOkOOk","..kk.kOOOk.kk","......kkk"],
+shield:["..kkkkkkkkkk",".kggggggggggk",".kggggggggwgk",".kgggggggwwgk",".kgwggggwwggk",".kgwwggwwgggk",".kggwwwwggggk","..kggwwgggk","..kgggggggk","...kgggggk","....kgggk",".....kgk","......k"],
+scale:[".......kk","......kyyk",".kkkkkkyykkkkkk",".k.....kk.....k","kyk....kk....kyk","kyyk...kk...kyyk","kkkk...kk...kkkk",".......kk",".......kk","....kkkkkkkk","...kyyyyyyyyk","...kkkkkkkkkk"],
+star:[".......k","......kyk","......kyk",".....kyyyk","kkkkkyyyyykkkkk",".kyyyyyyyyyyyk","..kyyyyyyyyyk","...kyyyyyyyk","..kyyyykyyyyk","..kyyk...kyyk",".kyk.......kyk",".kk.........kk"]
+};
+const cache={};
+function url(n,sw){const key=n+(sw?JSON.stringify(sw):'');if(cache[key])return cache[key];const m=SP[n]||SP.mail,c=document.createElement('canvas');c.width=16;c.height=16;const x=c.getContext('2d'),off=Math.max(0,Math.floor((16-m.length)/2));m.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch==='.'||ch===' ')return;x.fillStyle=(sw&&sw[ch])||PAL[ch]||'#f0f';x.fillRect(i,j+off,1,1)}));return cache[key]=c.toDataURL()}
+const BLUE={y:'#3a7bff',Y:'#1f3f9e'};
+function logoURL(ink){const L={H:["11..11","11..11","11..11","111111","11..11","11..11","11..11"],P:["11111.","11..11","11..11","11111.","11....","11....","11...."],S:[".11111","11....","11....",".1111.","....11","....11","11111."]};
+ const c=document.createElement('canvas');c.width=29;c.height=7;const x=c.getContext('2d');let ox=0;x.fillStyle=ink;
+ for(const ch of 'HPS'){L[ch].forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='1')x.fillRect(ox+i,j,1,1)}));ox+=7}
+ const G=['#ffd23f','#ffc233','#ffa726','#ff8c1a','#f56a1c','#ec481d','#e5261f'];for(let j=0;j<7;j++){x.fillStyle=G[j];const cx=ox+1+Math.round((6-j)*0.5);x.fillRect(cx,j,3,1)}return c.toDataURL()}
+function img(n,s,sw){return `<img class="sp" alt="" src="${url(n,sw)}" width="${16*s}" height="${16*s}">`}
+
+/* ---------- actors ---------- */
+const A={
+ ch:{n:'Cardholder',s:'person',x:17,y:76,d:'The client of an issuer who holds a payment instrument (card, mobile wallet, token) and has signed a contract with the issuer: card type, fees, validity, acceptance network and authentication rules.'},
+ mer:{n:'Merchant',s:'shop',x:83,y:76,d:'Any business that accepts cards or wallets in exchange for goods or services. It owns an acceptor point (POS, ATM, web portal, mPOS) under a contract with its acquirer.'},
+ acq:{n:'Acquirer',s:'bank',sw:BLUE,x:83,y:24,d:'The financial institution that holds the merchant relationship: it signs the merchant, manages terminals, receives every transaction, sends it to the network and credits the merchant minus commission.'},
+ net:{n:'Network',s:'globe',x:50,y:24,d:'The scheme or switch (Visa, Mastercard, a national switch). It sets the rules and message formats, issues BINs, routes authorizations, clears and settles between members and arbitrates disputes.'},
+ iss:{n:'Issuer',s:'bank',x:17,y:24,d:'The bank that gives the card to the cardholder. It authorizes each payment (checks, funds, risk), posts it to the account, bills the cardholder and handles claims and chargebacks.'}
+};
+const actorsEl=document.getElementById('actors'),tip=document.getElementById('tip');
+actorsEl.innerHTML=Object.entries(A).map(([k,a])=>`<button class="actor" data-k="${k}" style="left:${a.x}%;top:${a.y}%" aria-label="${a.n}: ${a.d}"><div class="pad">${img(a.s,4,a.sw)}</div><span>${a.n}${k==='iss'||k==='acq'?'<em class="pct">PowerCARD</em>':''}</span></button>`).join('');
+function showTip(k){const a=A[k],w=document.getElementById('world');tip.innerHTML=`<b>${a.n}</b>${a.d}`;tip.style.display='block';const left=a.x>60?a.x-2:a.x+2;tip.style.left=left+'%';tip.style.top=(a.y<50?a.y+15:a.y-38)+'%';tip.style.transform=a.x>60?'translateX(-100%)':(a.x>40&&a.x<60?'translateX(-50%)':'none')}
+actorsEl.querySelectorAll('.actor').forEach(b=>{const k=b.dataset.k;b.addEventListener('mouseenter',()=>showTip(k));b.addEventListener('focus',()=>showTip(k));b.addEventListener('mouseleave',()=>tip.style.display='none');b.addEventListener('blur',()=>tip.style.display='none');b.addEventListener('click',()=>{showTip(k);beep(520)})});
+
+/* ---------- content ---------- */
+const CTN={debit:'debit',credit:'credit',prepaid:'prepaid'};
+const PROTO={pos:'PPWM · POS-ISO · CB2A',web:'HTTPS API',atm:'NDC · DDC'};
+const CH={
+ chip:{n:'Chip insert (EMV contact)',f:'pos',tag:['chip','pos'],dev:['pos','POS terminal'],
+  comps:[['card','Chip card'],['pos','POS terminal'],['person','PIN pad'],['server','Acquirer POS server']],
+  steps:[
+   {at:1,m:'APDU',t:'The cardholder <b>inserts the chip</b>. The terminal powers it and talks over <em>ISO/IEC 7816 APDU</em> commands: SELECT the Visa or Mastercard application (AID), then READ RECORD to get PAN, expiry, service code and keys.'},
+   {at:0,m:'DDA/CDA',t:'<b>Card authentication</b> offline: SDA, DDA or CDA signatures prove the chip is genuine and was personalized by the issuer.'},
+   {at:2,m:'PIN block',t:'<b>Cardholder verification (CVM)</b>: the cardholder types the PIN. The PIN pad encrypts it at once into a PIN block; nobody sees it in clear.'},
+   {at:1,m:'ARQC',t:'Terminal risk management (floor limit, random selection), then <b>1st GENERATE AC</b>. The chip returns an <em>ARQC</em> cryptogram: "go online". (A TC would mean offline approval, an AAC an offline decline.)'},
+   {at:3,m:'PPWM',t:'The terminal sends the request over TCP/IP to the acquirer\'s POS server using a POS protocol: <em>PPWM</em> in PowerCARD, <em>POS-ISO</em>, or <em>CB2A</em> in France. Chip data rides in DE 55, POS entry mode <b>05</b>.'}],
+  det:`<p>EMV contact is the most secure in-store channel: each transaction produces a dynamic cryptogram, so cloned data is useless.</p><table><tr><th>Step</th><th>What happens</th></tr><tr><td>Application selection</td><td>SELECT AID (Visa A000000003…, Mastercard A000000004…)</td></tr><tr><td>Read data</td><td>READ RECORD: PAN, expiry, CDOL lists, certificates</td></tr><tr><td>Offline data authentication</td><td>SDA / DDA / CDA</td></tr><tr><td>CVM</td><td>Offline or online PIN, signature, no CVM</td></tr><tr><td>Terminal risk management</td><td>Floor limit, velocity, random selection</td></tr><tr><td>1st GENERATE AC</td><td>TC (offline OK) · ARQC (online) · AAC (decline)</td></tr><tr><td>2nd GENERATE AC</td><td>After the issuer answer and ARPC check: TC or AAC</td></tr></table>`},
+ nfc:{n:'Tap (NFC contactless)',f:'pos',tag:['nfc','pos'],dev:['pos','POS terminal'],
+  comps:[['card','Contactless card'],['pos','POS terminal'],['server','Acquirer POS server']],
+  steps:[
+   {at:1,m:'ISO 14443',t:'The cardholder <b>taps</b>. Card and reader talk over NFC radio, <em>ISO/IEC 14443</em>, in a few hundred milliseconds. The reader selects the PPSE then the payment application.'},
+   {at:0,m:'ARQC',t:'The card computes a cryptogram (ARQC) just like a chip insert, so the PAN exposure is limited and the data cannot be replayed.'},
+   {at:1,m:'CVM limit',t:'Under the <b>contactless CVM limit</b> no PIN is asked. Above it, or after cumulative limits, the terminal asks the cardholder to insert and enter the PIN.'},
+   {at:2,m:'PPWM',t:'The POS sends the request to the acquirer POS server (<em>PPWM / POS-ISO / CB2A</em>). POS entry mode <b>07</b> = contactless chip.'}],
+  det:`<p>Contactless uses the same EMV logic as the chip but in a single quick tap. Kernels differ per brand (Visa payWave, Mastercard contactless).</p><ul><li>Protocol: ISO/IEC 14443 over NFC (13.56 MHz)</li><li>CVM limit set per country by the schemes</li><li>DE 22 POS entry mode 07</li></ul>`},
+ swipe:{n:'Fallback swipe (magstripe)',f:'pos',tag:['swipe','pos'],dev:['pos','POS terminal'],
+  comps:[['card','Card'],['pos','POS terminal'],['server','Acquirer POS server']],
+  steps:[
+   {at:1,m:'chip error',t:'The chip cannot be read (damaged contacts). After the failed attempts, the terminal allows a <b>fallback</b> to the magnetic stripe.'},
+   {at:0,m:'Track 2',t:'The stripe holds <b>static data</b> (track 1/2: PAN, expiry, service code, CVV1). No cryptogram: the data can be skimmed and copied, which is why the stripe is being phased out.'},
+   {at:2,m:'PPWM',t:'The POS sends the request with POS entry mode <b>80</b> (chip fallback). Issuers watch this flag closely and often decline fallback; scheme fraud rules penalize it.'}],
+  det:`<table><tr><th>Channel</th><th>How it's read</th><th>Security</th></tr><tr><td>Magnetic stripe</td><td>Static track data</td><td>Less secure, being phased out</td></tr><tr><td>EMV chip</td><td>Secure chip data</td><td>Dynamic cryptogram per transaction</td></tr><tr><td>Contactless</td><td>NFC</td><td>Limits PAN exposure</td></tr><tr><td>E-commerce</td><td>Manual entry</td><td>Expiry date and CVV2/CVC2</td></tr></table>`},
+ ecom:{n:'Online checkout (card-not-present)',f:'web',tag:['ecom','cnp'],dev:['web','Web shop'],
+  comps:[['person','Cardholder'],['web','Merchant website'],['server','Payment gateway / PSP'],['globe','3DS directory server'],['bank','Issuer ACS'],['server','Acquirer gateway']],
+  steps:[
+   {at:1,m:'HTTPS',t:'The cardholder types PAN, expiry and <b>CVV2</b> on the checkout page. The page is served over <em>HTTPS/TLS</em> and the card fields are hosted by the PSP so the merchant stays out of PCI DSS scope.'},
+   {at:2,m:'3DS AReq',t:'The gateway starts <b>EMV 3-D Secure</b>: its 3DS server sends an authentication request with device and order data.'},
+   {at:3,m:'3DS',t:'The scheme directory server (Visa Secure, Mastercard Identity Check) finds the issuer\'s <b>ACS</b> from the card range.'},
+   {at:4,m:'OTP / app',t:'The ACS scores the risk: frictionless if low, otherwise a <b>challenge</b> (banking-app approval, OTP, biometrics). This is cardholder authentication.'},
+   {at:2,m:'CAVV / AAV',t:'Result: an authentication value (<em>CAVV</em> at Visa, <em>AAV</em> at Mastercard) and an ECI. Authenticated payments shift fraud liability to the issuer.'},
+   {at:5,m:'API → ISO',t:'The gateway sends the authorization to the acquirer through an <em>HTTPS API</em> (or ISO 8583 link) with the e-commerce indicator and the 3DS values.'}],
+  det:`<p>Internet payment is card-not-present: no physical card check, so authentication matters.</p><ul><li>Card authentication: CVV2/CVC2</li><li>Cardholder authentication: EMV 3DS (ACS of the issuer)</li><li>Results carried to the authorization: ECI, CAVV (Visa) / AAV-UCAF (Mastercard)</li><li>Steps: enter card → gateway → auth request to acquirer → network → issuer → confirm order → electronic clearing and settlement</li></ul>`},
+ moto:{n:'Phone order (MOTO)',f:'web',tag:['moto','cnp'],dev:['web','Virtual terminal'],
+  comps:[['person','Cardholder on phone'],['web','Virtual terminal'],['server','Acquirer gateway']],
+  steps:[
+   {at:0,m:'voice',t:'Mail order / telephone order: the customer reads the card details by phone. Card-not-present, no physical card, no 3DS.'},
+   {at:1,m:'CVV2',t:'The agent keys PAN, expiry and <b>CVV2</b> into a virtual POS. The MOTO indicator is set; fraud risk is high and the merchant usually bears it.'},
+   {at:2,m:'API → ISO',t:'The virtual terminal sends the authorization to the acquirer gateway. Issuer approves or declines; the merchant confirms the order; clearing and settlement follow electronically.'}],
+  det:`<p>MOTO steps (from the issuer deck): customer gives details by phone → merchant enters them in a virtual POS / gateway → authorization acquirer → network → issuer → merchant confirms → clearing and settlement.</p>`},
+ atm:{n:'ATM cash withdrawal',f:'atm',tag:['atm','chip'],dev:['atm','ATM'],
+  comps:[['card','Card'],['atm','ATM'],['person','PIN pad'],['server','ATM server (PowerCARD-ATM)']],
+  steps:[
+   {at:1,m:'APDU',t:'The cardholder inserts the card; the ATM reads the chip like a POS does and gets an ARQC.'},
+   {at:2,m:'PIN block',t:'PIN entry is mandatory at an ATM. The encrypting PIN pad builds the PIN block.'},
+   {at:1,m:'amount',t:'The cardholder picks the amount. Processing code <b>01</b> = cash withdrawal.'},
+   {at:3,m:'NDC · DDC',t:'An ATM is driven by its server with device protocols: <em>NDC</em>, <em>DDC</em> or <em>Diebold</em>. The ATM server, not the ATM, builds the authorization.'}],
+  det:`<p>Unattended chip and magstripe terminal that dispenses cash. In PowerCARD the ATM server drives the device (screens, cassettes, journal) and converts its messages to ISO 8583. ATM cutoff prepares the day's transactions for clearing.</p>`},
+ wnfc:{n:'Tap phone in store (wallet)',f:'pos',tag:['nfc','pos','token'],dev:['pos','POS terminal'],
+  comps:[['phone','Phone wallet'],['shield','Biometrics (CDCVM)'],['pos','POS terminal'],['server','Acquirer POS server']],
+  steps:[
+   {at:0,m:'DPAN',t:'The wallet holds a <b>device token</b> (DPAN) instead of the real card number, stored in a secure element or via host card emulation.'},
+   {at:1,m:'CDCVM',t:'The cardholder unlocks with fingerprint or face: a <em>consumer device CVM</em>. The terminal will not ask for a PIN.'},
+   {at:2,m:'ISO 14443',t:'The phone taps over NFC (ISO/IEC 14443) and produces a cryptogram like a contactless card. The POS only sees the token.'},
+   {at:3,m:'PPWM',t:'The POS sends the request to the acquirer POS server, entry mode <b>07</b>. The real PAN will only be revealed at the network\'s token service.'}],
+  det:`<p>Mobile payment through a wallet is tokenized: the token is bound to one device, and a stolen token is useless elsewhere (domain restriction).</p>`},
+ inapp:{n:'In-app payment (wallet)',f:'web',tag:['token','cnp'],dev:['phone','Merchant app'],
+  comps:[['phone','Merchant app'],['shield','Biometrics'],['server','PSP gateway'],['server','Acquirer gateway']],
+  steps:[
+   {at:0,m:'SDK',t:'In the merchant app the cardholder taps "Pay with wallet". The app SDK asks the wallet for a payment token.'},
+   {at:1,m:'CDCVM',t:'Biometric unlock authenticates the cardholder.'},
+   {at:2,m:'token+crypto',t:'The wallet returns the <b>network token + cryptogram</b>, encrypted for the PSP.'},
+   {at:3,m:'HTTPS API',t:'The PSP calls the acquirer gateway API; the acquirer will build the ISO 8583 request with the token and its cryptogram.'}],
+  det:`<p>In-app payments are card-not-present but carry a token cryptogram, which gives security close to a chip.</p>`},
+ cof:{n:'Saved card checkout (token)',f:'web',tag:['token','cnp'],dev:['web','Web shop'],
+  comps:[['person','Cardholder'],['web','Merchant site'],['key','Network token vault'],['server','Acquirer gateway']],
+  steps:[
+   {at:1,m:'1-click',t:'The cardholder chose "save my card" last time. The merchant keeps a <b>network token</b> (Visa Token Service / Mastercard MDES), not the PAN.'},
+   {at:2,m:'TAVV',t:'At checkout the merchant asks the token service for a fresh cryptogram. Tokens are updated automatically when the card is renewed.'},
+   {at:3,m:'API → ISO',t:'Customer-initiated (CIT) credential-on-file request sent to the acquirer. 3DS may still apply.'}],
+  det:`<p>Credential-on-file with network tokens lowers fraud and declines (no expired card numbers).</p>`},
+ mit:{n:'Subscription (merchant-initiated)',f:'web',tag:['token','cnp','mit'],dev:['web','Billing engine'],
+  comps:[['web','Merchant billing'],['key','Stored token'],['server','Acquirer gateway']],
+  steps:[
+   {at:0,m:'schedule',t:'Monthly renewal: the <b>merchant initiates</b> the payment; the cardholder is not there. No CVV2, no 3DS.'},
+   {at:1,m:'ref TID',t:'The request carries the stored token, a recurring indicator and the reference of the original cardholder-initiated transaction (Visa transaction ID / Mastercard trace ID).'},
+   {at:2,m:'API → ISO',t:'The billing engine calls the acquirer gateway. The issuer will recognize the series and apply its rules.'}],
+  det:`<p>MIT = merchant-initiated transaction: recurring, installments, unscheduled top-ups. It must link to a first CIT where the cardholder agreed.</p>`}
+};
+const FRONT={pos:['server','POS server (PowerCARD-xPOS)'],web:['server','E-commerce gateway'],atm:['server','ATM server (PowerCARD-ATM)']};
+function chn(c){return CH[c.chn]||CH.chip}
+function hasPin(c){return c.chn==='chip'||c.chn==='atm'}
+function isCnp(c){return ['ecom','moto','inapp','cof','mit'].includes(c.chn)}
+function tok(c){return c.inst!=='card'}
+function netN(c){return c.net==='mc'?'Mastercard':'Visa'}
+function msgReq(c){return c.mode==='single'?'0200':'0100'}
+function msgRsp(c){return c.mode==='single'?'0210':'0110'}
+
+const N={};
+N.ch_inst={a:'ch',lv:1,title:'Cardholder · how do you pay?',
+ comps:()=>[['person','Cardholder'],['card','Card'],['phone','Mobile wallet'],['key','Token on file']],
+ steps:()=>[{at:0,t:'Meet the <b>cardholder</b>. They hold a payment instrument issued by their bank under a contract: card type, fees, validity, acceptance network, authentication.'},
+  {at:1,t:'Payment tools from the issuer deck: the <b>card</b> (chip, contactless, stripe, keyed online), the <b>mobile</b> phone, and the <b>internet</b>. Today the card number can also live as a <b>token</b>.'},
+  {at:0,t:'Pick the instrument for this run. Each choice opens different scenarios later.'}],
+ ch:()=>[{l:'Card',s:'card',d:'Plastic card: chip, tap, swipe, online, phone order or ATM',set:{inst:'card'},go:'ch_type'},
+  {l:'Mobile wallet',s:'phone',d:'Phone with a tokenized card: tap in store or pay in an app',set:{inst:'mobile'},go:'ch_type'},
+  {l:'Token on file',s:'key',d:'Card saved at the merchant as a network token: 1-click or subscription',set:{inst:'token'},go:'ch_type'}],
+ det:()=>`<h3>PAN structure</h3><p>xxxx xxxx xxxx xxxx: the first 6–8 digits are the <b>BIN/IIN</b> (assigned by Visa, Mastercard, a national centre or an institution), then the account sequence number, then a <b>Luhn</b> check digit. Card size 85.60 × 53.98 × 0.76 mm (ID-1).</p><h3>Issuing structure</h3><p>Client → account → payment instrument. A debit, credit or prepaid card can be one card/one account, several cards/one account, one card/several accounts… A posting engine routes each transaction to the right account by product, MCC, country, currency…</p>`};
+N.ch_type={a:'ch',lv:1,title:'Cardholder · which card?',
+ comps:c=>[['person','Cardholder'],[c.inst==='mobile'?'phone':c.inst==='token'?'key':'card','Funding card']],
+ steps:c=>[{at:1,t:c.inst==='card'?'Every card belongs to one of three families, and the issuer will check funds very differently for each.':'A wallet or token always points to a real card behind it. Which card family funds it?'},
+  {at:0,t:'<b>Debit</b>: money leaves the bank account, checked in real time. <b>Credit</b>: paid with a credit line, repaid later. <b>Prepaid</b>: loaded in advance, not linked to a bank account.'}],
+ ch:()=>[{l:'Debit',s:'card',d:'Funds debited from the bank account, real-time check with the core banking system',set:{ctype:'debit'},go:'mer_chn'},
+  {l:'Credit',s:'card',d:'Credit line, repaid later with or without interest; installments and chargeback rights',set:{ctype:'credit'},go:'mer_chn'},
+  {l:'Prepaid',s:'card',d:'Loaded in advance; gifts, travel, payroll or controlled spending',set:{ctype:'prepaid'},go:'mer_chn'}],
+ det:()=>`<table><tr><th>Debit</th><th>Credit</th><th>Prepaid</th></tr><tr><td>Funds debited directly from the bank account. Real-time or near real-time authorization. Common for daily transactions.</td><td>Paid using a credit line. Cardholder repays later (with or without interest). Enables installments and chargeback rights.</td><td>Loaded with funds in advance. Not linked to a bank account. Gifts, travel, payroll, controlled spending.</td></tr></table>`};
+N.mer_chn={a:'mer',lv:2,title:'Merchant · how is it presented?',
+ comps:c=>[['shop','Merchant'],['pos','POS'],['web','Web / app'],['atm','ATM']],
+ steps:c=>[{at:0,t:'Welcome to the <b>merchant</b>. Under its contract the acquirer gave it acceptance tools: POS for purchases, a web portal for e-commerce, mPOS, and ATMs for cash.'},
+  {at:0,t:'How does the cardholder present the '+(c.inst==='card'?'card':c.inst==='mobile'?'wallet':'token')+'?'}],
+ ch:c=>{const L=c.inst==='card'?['chip','nfc','swipe','ecom','moto','atm']:c.inst==='mobile'?['wnfc','inapp']:['cof','mit'];return L.map(k=>({l:CH[k].n,s:CH[k].dev[0],d:{chip:'Insert, PIN, EMV cryptogram',nfc:'Tap under the CVM limit',swipe:'Chip fails, stripe used instead',ecom:'Typed on a website with 3-D Secure',moto:'Card read out by phone',atm:'Withdraw cash with PIN',wnfc:'Phone tap with biometrics',inapp:'Pay inside a merchant app',cof:'1-click checkout with stored token',mit:'Monthly renewal, cardholder absent'}[k],set:{chn:k},go:'mer_flow'}))},
+ det:()=>`<h3>Merchant contract</h3><p>Acceptance product (e.g. in-store payment, networks accepted, floor limit, commission 2%), equipment product (IP POS, rental) and service products (web access). Who to contact: an acquirer, a PSP, an ISO/MSP or a VAR.</p><h3>Acceptance tools</h3><ul><li>POS – point of sale, card present</li><li>ATM – unattended cash terminal</li><li>E-commerce – web portal</li><li>Mobile / mPOS</li></ul>`};
+N.mer_flow={a:'mer',lv:2,title:c=>'Merchant · '+chn(c).n,comps:c=>chn(c).comps,steps:c=>chn(c).steps,next:()=>'acq_front',det:c=>chn(c).det};
+N.acq_front={a:'acq',lv:3,title:'Acquirer · switch and routing',
+ comps:c=>[FRONT[chn(c).f],['gear','Protocol converter'],['server','Authorization engine (switch)'],['hsm','HSM'],['globe','Routing module']],
+ steps:c=>{const f=chn(c).f;return[
+  {at:0,m:PROTO[f],t:'Zoom into the acquirer. The <b>'+FRONT[f][1]+'</b> receives the message in the device protocol: <em>'+PROTO[f]+'</em>.'},
+  {at:1,m:'ISO 8583',t:'It is converted into the common language of payments, <em>ISO 8583</em>: an MTI (<b>0100</b> authorization request, or <b>0200</b> financial request in single message), a bitmap, then fields: DE 2 PAN, DE 3 processing code, DE 4 amount, DE 11 STAN, DE 22 entry mode, DE 41 terminal, DE 42 merchant'+(chn(c).tag.includes('chip')||chn(c).tag.includes('nfc')?', DE 55 chip data':'')+'.'},
+  {at:2,m:'checks',t:'The <b>authorization engine</b> validates the acquiring side: terminal and merchant known and active, MCC allowed, amount limits, acquirer fraud rules.'},
+  {at:3,m:hasPin(c)?'PIN xlate':'MAC',t:hasPin(c)?'The <b>HSM</b> translates the PIN block from the terminal key to the zone key shared with the next hop. The PIN never appears in clear.':'The <b>HSM</b> manages the keys that protect the messages (MAC). No PIN in this flow.'},
+  {at:4,m:'BIN?',t:'The <b>routing module</b> reads the BIN and applies routing criteria (message type, processing code, MCC, issuer BIN, card range, amount, priority paths). Is the issuer our own bank, or someone else?'}]},
+ ch:()=>[{l:'On-Us',s:'bank',d:'Acquirer = issuer: the bank authorizes its own card, no network',set:{onus:true,net:null,mode:'dual'},go:'iss_chk'},
+  {l:'Off-Us · Visa',s:'globe',d:'Another bank\'s Visa card: route to VisaNet',set:{onus:false,net:'visa'},go:'net_mode'},
+  {l:'Off-Us · Mastercard',s:'globe',d:'Another bank\'s Mastercard: route to Banknet',set:{onus:false,net:'mc'},go:'net_mode'}],
+ det:c=>`<h3>Communication protocols</h3><table><tr><th>Link</th><th>Protocol</th></tr><tr><td>POS ↔ POS server</td><td>PPWM, POS-ISO, CB2A</td></tr><tr><td>ATM ↔ ATM server</td><td>NDC, DDC, Diebold</td></tr><tr><td>Servers ↔ switch ↔ CBS / networks</td><td>ISO 8583</td></tr><tr><td>Card ↔ terminal</td><td>APDU</td></tr></table><h3>ISO 8583 MTI</h3><p>4 positions: version (0 = 1987, 1 = 1993) · class (1 authorization, 2 financial, 4 reversal…) · function (0 request, 1 response, 2 advice) · origin (0 acquirer, 1 acquirer repeat, 2 issuer…). Example: 0100 → bitmap shows DE 2, 3, 4, 7, 11, 41 present.</p><h3>Routing</h3><p>Criteria groups: transaction (message type, processing code), merchant (MCC, country), card (network, issuer country, BIN, card range, product), amount, customer. Primary, secondary and third paths with priority.</p>`};
+N.net_mode={a:'net',lv:4,title:c=>netN(c)+' · dual or single message?',
+ comps:c=>c.net==='visa'?[['server','Acquirer'],['globe','VisaNet (VIP)'],['server','BASE I'],['server','SMS']]:[['server','Acquirer'],['globe','Banknet'],['server','Dual Message System'],['server','Single Message System']],
+ steps:c=>c.net==='visa'?[{at:1,m:'VAP',t:'The message enters <b>VisaNet</b> through a Visa Access Point (VAP). <em>VIP</em> (Visa Integrated Payments) is Visa\'s routing and authorization system.'},
+  {at:2,t:'<b>Dual message</b> via <em>BASE I</em>: the online 0100 only reserves funds; the financial record comes later in a <em>BASE II</em> clearing file.'},
+  {at:3,t:'<b>Single message</b> via <em>SMS</em>: one online 0200 carries authorization, clearing and settlement data. Clearing is immediate. Typical of ATM and some debit.'}]:
+  [{at:1,m:'MIP',t:'The message enters <b>Banknet</b>, Mastercard\'s global network, through the <em>MIP</em> (Mastercard Interface Processor).'},
+  {at:2,t:'<b>Dual message</b>: the Dual Message System (Authorization Platform), whose interface spec is <em>CIS</em>. The financial record comes later in an <em>IPM</em> clearing file through GCMS.'},
+  {at:3,t:'<b>Single message</b>: the Single Message System, interface <em>MDS</em> (Mastercard Debit Switch). One online message carries authorization, clearing and settlement.'}],
+ ch:c=>[{l:'Dual message',s:'mail',d:c.net==='visa'?'BASE I now, BASE II file later':'CIS now, IPM file via GCMS later',set:{mode:'dual'},go:'net_route'},
+  {l:'Single message',s:'coin',d:c.net==='visa'?'SMS: one 0200, cleared at once':'MDS: one 0200, cleared at once',set:{mode:'single'},go:'net_route'}],
+ det:c=>`<table><tr><th></th><th>Visa</th><th>Mastercard</th></tr><tr><td>Authorization system</td><td>VIP (BASE I dual / SMS single)</td><td>Authorization Platform on Banknet (CIS dual / MDS single)</td></tr><tr><td>Clearing</td><td>BASE II</td><td>GCMS with IPM files</td></tr><tr><td>Settlement</td><td>VSS (VisaNet Settlement Service)</td><td>SAM (Settlement Account Management)</td></tr><tr><td>File gateway</td><td>VCX (CTF ↔ ITF)</td><td>MIP + Global File Transfer</td></tr><tr><td>Stand-in</td><td>STIP</td><td>Stand-In Processing</td></tr></table><p><b>Dual message</b>: the authorization lets the issuer reserve funds without posting; the clearing file comes later. <b>Single message</b>: one online message carries authorization and settlement; clearing is immediate.</p>`};
+N.net_route={a:'net',lv:4,title:c=>netN(c)+' · routing to the issuer',
+ comps:c=>{const v=c.net==='visa';const a=[['globe',v?'VIP':'Banknet']];if(tok(c))a.push(['key',v?'Visa Token Service':'MDES']);a.push(['shield',v?'STIP':'Stand-In']);a.push(['bank','Issuer interface']);return a},
+ steps:c=>{const v=c.net==='visa',s=[{at:0,m:msgReq(c),t:'<b>'+(v?'VIP':'The Authorization Platform')+'</b> validates the '+msgReq(c)+', checks the acquirer and finds the issuer from the BIN range tables.'}];
+  if(tok(c))s.push({at:1,m:'token→PAN',t:'The PAN is a token, so the network\'s token service (<em>'+(v?'VTS':'MDES')+'</em>) checks the cryptogram and domain, then swaps the <b>token for the real PAN</b> before the issuer sees it.'});
+  s.push({at:tok(c)?2:1,t:'If the issuer does not answer in time, the network can step in: <b>'+(v?'STIP':'Stand-In')+'</b> approves or declines using limits the issuer set in advance.'});
+  s.push({at:tok(c)?3:2,m:msgReq(c),t:'Normally the message goes on to the issuer interface over '+(v?(c.mode==='single'?'SMS':'BASE I'):(c.mode==='single'?'MDS':'CIS'))+'. Is the issuer host up?'});return s},
+ ch:c=>[{l:'Issuer answers',s:'bank',d:'Normal flow: the issuer runs its checks',set:{},go:'iss_chk'},
+  {l:'Issuer unavailable',s:'shield',d:'Link down or timeout: the network stands in',set:{out:'stip'},go:'stip'}],
+ det:c=>`<h3>Online request / advice flow (${netN(c)})</h3><ol><li>Acquirer initiates 0100 and forwards it to the network</li><li>Network receives the 0100 and forwards it to the issuer</li><li>No response (link failure, issuer down)? Stand-in processes it, if the issuer subscribed</li><li>Stand-in generates the response on the issuer's behalf</li><li>Network sends the 0110 to the acquirer</li><li>Network sends a 0120 advice to the issuer when communication is restored, so it can update the cardholder's velocity</li></ol>`};
+N.stip={a:'net',lv:4,title:c=>netN(c)+' · stand-in processing',
+ comps:c=>[['shield',c.net==='visa'?'STIP':'Stand-In'],['server','Acquirer'],['bank','Issuer (offline)']],
+ steps:c=>[{at:0,m:msgRsp(c),t:'The issuer is silent. <b>Stand-in</b> applies the issuer\'s own parameters (amount limits, velocity, stop list, CVV/ARQC checks when keys are shared) and answers: approved.'},
+  {at:1,m:msgRsp(c),t:'The '+msgRsp(c)+' goes back to the acquirer as if the issuer had answered. The cardholder never notices.'},
+  {at:2,m:'0120',t:'When the link is back, the network sends a <b>0120 advice</b> to the issuer, which records the authorization and updates the open-to-buy and velocity counters.'}],
+ next:()=>'resp',det:()=>`<p>Visa STIP or Mastercard Stand-In authorize when the issuer is unavailable, cannot be reached or exceeds agreed response times. Inside PowerCARD, the issuer side also has a Stand-in / SAF (store and forward) module.</p>`};
+N.iss_chk={a:'iss',lv:5,title:c=>c.onus?'Issuer (On-Us) · authorization checks':'Issuer · authorization checks',
+ comps:()=>[['gear','Conversion'],['file','Data validation'],['card','Card authentication'],['person','Cardholder authentication'],['shield','Risk & fraud'],['gear','Card caps'],['coin','Balance / limit'],['star','Decision']],
+ steps:c=>{const t=c.chn;const ca={chip:'The HSM verifies the <em>ARQC</em> with the card keys and computes the <em>ARPC</em> the chip will check.',atm:'The HSM verifies the <em>ARQC</em> and prepares the <em>ARPC</em>.',nfc:'The contactless <em>ARQC</em> is verified in the HSM.',swipe:'Static data only: the HSM checks <em>CVV1</em> from track 2, and the fallback flag (entry mode 80) raises the risk score.',ecom:'The HSM checks <em>CVV2</em>; the 3DS value (<em>'+(c.net==='mc'?'AAV':'CAVV')+'</em>) is validated.',moto:'Only <em>CVV2</em> can be checked.',wnfc:'The token cryptogram was validated at the token service; the issuer sees the real PAN and the wallet data.',inapp:'Token cryptogram validated at the token service.',cof:'Token cryptogram validated; credential-on-file indicator present.',mit:'No CVV2: the issuer checks the link to the original CIT.'}[t];
+  const cv={chip:'The <b>PIN</b> is verified (online PIN in the HSM, or offline by the chip).',atm:'The <b>PIN</b> is verified in the HSM: mandatory for cash.',nfc:'Under the CVM limit, <b>no CVM</b>: accepted risk by design.',swipe:'PIN or signature depending on the terminal.',ecom:'<b>3-D Secure</b> already authenticated the cardholder at the ACS.',moto:'<b>No cardholder authentication</b> possible.',wnfc:'<b>CDCVM</b> (biometrics) performed on the phone.',inapp:'<b>CDCVM</b> on the phone.',cof:'Cardholder present (CIT); 3DS if the issuer requires it.',mit:'Cardholder absent: no CVM, by design.'}[t];
+  const bal=c.ctype==='debit'?(c.onus?'<b>Debit</b>: online call to the <em>core banking system</em> to check and hold the account balance. If the CBS link is down, PowerCARD answers in <b>stand-in mode</b> with its shadow balance.':'<b>Debit</b>: PowerCARD asks the <em>core banking system</em> (CBS) for the available balance and puts a hold on it.'):c.ctype==='credit'?'<b>Credit</b>: open-to-buy = credit limit − balance − pending authorizations. Enough room for this amount?':'<b>Prepaid</b>: the loaded balance of the prepaid account kept in PowerCARD covers the amount?';
+  return[{at:0,m:msgReq(c),t:c.onus?'On-Us: the acquirer\'s switch hands the request straight to its own issuer module. <b>No network</b> involved, no scheme fees.':'The issuer interface receives the '+msgReq(c)+' from '+netN(c)+' and converts it to the internal format.'},
+   {at:1,t:'<b>Data validation</b>: format and mandatory fields, card exists, status (active, blocked, lost, stolen), expiry date, service code, stop list (card, BIN or range).'},
+   {at:2,m:'HSM',t:'<b>Card authentication</b> — is this the genuine card? '+ca},
+   {at:3,t:'<b>Cardholder authentication</b> — is this the right person? '+cv},
+   {at:4,t:'<b>Risk & fraud</b>: real-time rules and scoring on amount, MCC, country, channel, recent history.'},
+   {at:5,t:'<b>Card caps</b>: velocity limits per day/period, per channel ('+(t==='atm'?'ATM cash limit':isCnp(c)?'e-commerce allowed?':'POS limit')+'), allowed services and domain.'},
+   {at:6,m:'funds',t:bal},
+   {at:7,t:'All checks passed for the training run. Choose what the issuer answers.'}]},
+ ch:()=>[{l:'Approve · 00',s:'star',d:'Funds reserved, approval code returned',set:{out:'ok'},go:'resp'},
+  {l:'Decline · 51',s:'coin',d:'Insufficient funds / over limit',set:{out:'decl'},go:'resp'}],
+ det:c=>`<h3>Authorization pipeline</h3><p>Conversion → data validation → authentication → risk → card caps → balance → authorization → post-authorization actions, then routing of the response.</p><h3>Authorization vs transaction</h3><p>Not every authorization is a transaction (balance inquiry, PIN change are non-financial). A transaction is an authorization with financial effect, accepted and settled.</p><h3>Card & cardholder authentication</h3><ul><li>Card: CVV1 (stripe), CVV2 (card-not-present), iCVV (chip), ARQC / TC / AAC cryptograms</li><li>Cardholder: PIN, biometrics, OTP</li></ul><h3>On-Us modes</h3><p>Online: debit card with CBS connection. Stand-in: debit card when the CBS link is down, and credit or prepaid cards managed in PowerCARD.</p>`};
+N.resp={a:'iss',lv:5,title:c=>c.out==='decl'?'Response · declined':'Response · approved',
+ comps:c=>{const a=[['bank','Issuer']];if(!c.onus)a.push(['globe',netN(c)]);a.push(['server','Acquirer switch']);a.push([chn(c).dev[0],chn(c).dev[1]]);a.push([c.out==='decl'?'sad':'happy','Cardholder']);return a},
+ steps:c=>{const ok=c.out!=='decl',st=c.out==='stip',o=c.onus?0:1,chipLike=['chip','nfc','atm','wnfc'].includes(c.chn);const s=[];
+  s.push({at:0,m:msgRsp(c)+(ok?' · 00':' · 51'),t:st?'The response was built by stand-in, but it travels the same way.':ok?'The issuer builds the <b>'+msgRsp(c)+'</b>: DE 39 = <b>00</b> approved, DE 38 approval code'+(chipLike?', DE 55 with the <em>ARPC</em>':'')+'. The amount is held on the account as a pending authorization.':'The issuer builds the <b>'+msgRsp(c)+'</b> with DE 39 = <b>51</b> insufficient funds. Nothing is held.'});
+  if(!c.onus)s.push({at:1,m:msgRsp(c),t:netN(c)+' forwards the response and keeps the authorization in its log, so clearing can be matched later.'});
+  s.push({at:o+1,m:PROTO[chn(c).f].split(' · ')[0],t:'The acquirer switch converts it back to the device protocol and returns it to the '+chn(c).dev[1].toLowerCase()+'.'});
+  s.push({at:o+2,m:ok?'APPROVED':'DECLINED',t:ok?(chipLike?'The card checks the ARPC and runs the <b>2nd GENERATE AC</b>: TC = final approval. ':'')+({atm:'Cash is dispensed and the card returned.',moto:'The agent confirms the order.',mit:'The renewal is confirmed.'}[c.chn]||'The receipt prints / the order is confirmed.'):(chipLike?'The chip answers AAC. ':'')+'The screen shows "Declined". If a response had been lost, the acquirer would send a 0400/0420 <b>reversal</b> to release the hold.'});
+  s.push({at:o+3,t:ok?'The cardholder walks away happy. But no money has moved yet: only an authorization. Next comes <b>clearing</b>.':'Journey over: a declined authorization is never cleared or settled.'});return s},
+ next:c=>c.out==='decl'?'end':'clr',
+ det:()=>`<h3>Common response codes (DE 39)</h3><table><tr><td>00</td><td>Approved</td></tr><tr><td>05</td><td>Do not honor</td></tr><tr><td>51</td><td>Insufficient funds</td></tr><tr><td>54</td><td>Expired card</td></tr><tr><td>55</td><td>Incorrect PIN</td></tr><tr><td>91</td><td>Issuer unavailable</td></tr></table><p>Authorization lifecycle: 0100/0110 request-response, 0120 advice, 0200/0210 financial, 0400/0420 reversal.</p>`};
+N.clr={a:'clr',lv:6,title:c=>'Clearing · '+(c.onus?'On-Us':c.mode==='single'?netN(c)+' single message':c.net==='visa'?'Visa BASE II':'Mastercard GCMS / IPM'),
+ comps:c=>c.onus?[['shop','Merchant · terminal batch'],['server','Acquirer back office'],['file','ONUS transaction file'],['bank','Issuer module'],['coin','Posting']]:
+  c.mode==='single'?[['shop','Merchant'],['coin','0200 already financial'],['globe',c.net==='visa'?'SMS reconciliation':'MDS reconciliation'],['bank','Issuer posting']]:
+  c.net==='visa'?[['shop','Merchant · terminal batch'],['server','Acquirer back office','blue'],['file','Outgoing CTF → VCX → ITF'],['globe','BASE II @ VIC'],['file','Incoming ITF → CTF'],['bank','Issuer matching & posting']]:
+  [['shop','Merchant · terminal batch'],['server','Acquirer back office'],['shield','Clearing Optimizer'],['file','Outgoing IPM R111 via MIP'],['globe','GCMS'],['file','Incoming IPM T112'],['bank','Issuer matching & posting']],
+ steps:c=>{const pc=c.chn==='atm';const post=c.ctype==='debit'?'debit: the transaction goes into the file sent to the <b>CBS</b>, which debits the account and releases the hold':c.ctype==='credit'?'credit: the amount is posted to the credit account and will appear on the <b>statement</b>':'prepaid: the <b>prepaid balance</b> is debited and the hold released';
+  if(c.onus)return[{at:0,m:'remittance →',t:'The flow starts at the <b>merchant</b>. At day end the terminal sends its <b>batch</b> (remittance) to the acquirer: POS collection, or ATM cutoff.'},
+   {at:1,t:'The acquirer back office runs <b>data controls</b>: valid transactions continue, rejected ones go to manual recycling. Merchant fees are computed.'},
+   {at:2,m:'ONUS file',t:'On-Us: no scheme file. The transaction is written to the <b>ONUS transaction file</b> for the bank\'s own issuing module.'},
+   {at:3,t:'The issuer module checks consistency and <b>matches</b> it with the authorization.'},
+   {at:4,t:'Posting by card type — '+post+'.'}];
+  if(c.mode==='single')return[{at:0,m:'no file',t:'The merchant has <b>no batch to upload</b> for this transaction: in single message, clearing is not a file exchange.'},{at:1,m:'0200',t:'The online <b>0200</b> already carried the financial data, so clearing happened in real time when it was approved.'},
+   {at:2,t:(c.net==='visa'?'SMS':'MDS')+' keeps <b>reconciliation totals</b> per member and delivers activity and settlement reports.'},
+   {at:3,t:'The issuer posts it — '+post+'.'}];
+  if(c.net==='visa')return[{at:0,m:'remittance →',t:'Clearing starts at the <b>merchant</b>: the terminal uploads its daily <b>batch</b> (the dual-message financial record) to the acquirer.'},
+   {at:1,t:'Acquirer back office: data controls, merchant fees, then outgoing clearing. Each transaction becomes a <b>TC'+(pc?'07 cash disbursement':'05 sales draft')+'</b> with TCR 0 (core data), TCR 1, TCR 5 (Visa transaction ID'+(['chip','nfc','atm','wnfc'].includes(c.chn)?') and TCR 7 (chip data)':')')+'.'},
+   {at:2,m:'outgoing file →',t:'Records are grouped in a <b>CTF</b> (Center Transaction File): TC 90 header, batches closed by TC 91, file closed by TC 92. <em>VCX</em> converts the CTF into an <b>ITF</b> and sends it over the file-transfer link. VCX itself does not clear.'},
+   {at:3,m:'BASE II',t:'At the VisaNet Interchange Center, <b>BASE II</b> validates, converts currency, computes <b>interchange</b> and fees, creates settlement records for VSS and routes the transaction to the issuer. Bad records come back as TC 01/02/03 returned items.'},
+   {at:4,m:'incoming file →',t:'The issuer\'s VCX turns the incoming ITF back into a CTF for PowerCARD.'},
+   {at:5,t:'The issuer <b>matches</b> the TC'+(pc?'07':'05')+' with the earlier authorization (one-to-one or incremental), checks for chargeback reasons, and posts it — '+post+'.'}];
+  return[{at:0,m:'remittance →',t:'Clearing starts at the <b>merchant</b>: the terminal uploads its daily <b>batch</b> to the acquirer.'},
+   {at:1,t:'Back office controls, then each transaction becomes an IPM <b>First Presentment</b>: MTI <b>1240</b>, DE 24 = <b>200</b>'+(pc?', processing code 01 (cash)':'')+'. The file starts with a <b>1644/697 header</b> and ends with a <b>1644/695 trailer</b>.'},
+   {at:2,m:'pre-edit',t:'<b>Clearing Optimizer</b> validates the outbound IPM file at the bank before sending, so GCMS rejects fewer records.'},
+   {at:3,m:'R111 file →',t:'The file is sent as bulk type <b>R111</b> (R = received by Mastercard) through the MIP and Global File Transfer.'},
+   {at:4,m:'GCMS',t:'<b>GCMS</b> processes 6 clearing cycles a day: validates, converts currency, applies interchange, and routes. Rejects come back as 1644/691 (message exception) or 1644/699 (file reject).'},
+   {at:5,m:'T112 file →',t:'The issuer receives its incoming IPM as bulk type <b>T112</b> (T = transmitted by Mastercard).'},
+   {at:6,t:'The issuer <b>matches</b> the 1240/200 with the authorization logged earlier (CIS data), and posts it — '+post+'.'}]},
+ next:()=>'stl',
+ det:c=>c.net==='mc'&&!c.onus?`<h3>IPM key messages</h3><table><tr><th>MTI / DE 24</th><th>Function</th></tr><tr><td>1644/697</td><td>File header</td></tr><tr><td>1240/200</td><td>First presentment</td></tr><tr><td>1240/205 · 282</td><td>Second presentment full · partial</td></tr><tr><td>1442/450 · 453</td><td>First chargeback full · partial</td></tr><tr><td>1442/451 · 454</td><td>Arbitration chargeback</td></tr><tr><td>1644/603 · 605</td><td>Retrieval request · acknowledgment</td></tr><tr><td>1644/640</td><td>Currency update</td></tr><tr><td>1644/685 · 688</td><td>Financial position · settlement position detail</td></tr><tr><td>1644/691 · 699</td><td>Message exception · file reject</td></tr><tr><td>1740/700…791</td><td>Fee collection</td></tr><tr><td>1644/695</td><td>File trailer</td></tr></table><p>IPM is based on ISO 8583-1993. Private data subelements (PDS) travel in DE 48, 62, 123, 124, 125. GCMS cycles (CDT): 18:00, 21:00, 00:00, 03:00, 06:00, 08:00; send files 30 minutes before cutoff.</p>`:
+  `<h3>BASE II transaction codes</h3><table><tr><th>TC</th><th>Meaning</th></tr><tr><td>05 / 06 / 07</td><td>Sales draft · credit voucher · cash disbursement (also representments)</td></tr><tr><td>15 / 16 / 17</td><td>Chargebacks</td></tr><tr><td>25 / 26 / 27</td><td>Reversals</td></tr><tr><td>35 / 36 / 37</td><td>Chargeback reversals</td></tr><tr><td>01 / 02 / 03</td><td>Returned items (credit, debit, non-financial)</td></tr><tr><td>10 / 20</td><td>Fee collection · funds disbursement</td></tr><tr><td>33 / 40 / 46 / 52</td><td>Multipurpose advice · fraud advice · settlement data · retrieval request</td></tr><tr><td>90 / 91 / 92</td><td>File header · batch trailer · file trailer</td></tr></table><p>TCR records: 0 core, 1 additional, 2 country, 3 industry (airline, lodging, car rental), 4 dispute/promotion, 5 payment service data (TID), 6 limited-use, 7 chip data. A batch holds up to 999 transactions.</p><h3>Issuer side</h3><p>Incoming file process, consistency checks, status checks, matching authorization and transaction, potential chargeback reasons, then end-of-day posting (credit: billing, fees, interest; debit: file to the CBS).</p>`};
+N.stl={a:'stl',lv:7,title:c=>'Settlement · '+(c.onus?'On-Us':c.net==='visa'?'Visa VSS':'Mastercard SAM'),
+ comps:c=>c.onus?[['happy','Cardholder'],['bank','Bank · issuing side'],['coin','Internal transfer'],['bank','Bank · acquiring side','blue'],['shop','Merchant']]:
+  [['happy','Cardholder'],['bank','Issuer'],['globe',c.net==='visa'?'VSS net positions':'SAM net positions'],['bank','Settlement bank'],['bank','Acquirer','blue'],['shop','Merchant']],
+ steps:c=>{const v=c.net==='visa',ic=c.ctype==='credit'?0.30:0.20,net=(100-ic).toFixed(2),bill=c.ctype==='debit'?'the core banking system debited the bank account and released the hold':c.ctype==='credit'?'the €100.00 goes on the monthly statement: paid in full, or revolving with interest':'the prepaid balance went down by €100.00';
+  const ms={at:c.onus?4:5,fund:[c.onus?3:4,c.onus?4:5],m:'€99.00',t:'Acquirer <b>merchant settlement</b> runs in mode <b>P</b> (pending balances: owed but not yet paid) then <b>S</b> (settle): the merchant is credited €100.00 minus its <b>commission</b> (MSC), e.g. €99.00 (illustrative).'};
+  const mf={at:c.onus?4:5,t:'Payout transfer to the merchant\'s bank account, plus a merchant statement listing transactions, fees and chargebacks.'};
+  const cb={at:0,fund:[0,1],m:'−€100.00',t:'On the cardholder side, '+bill+'. Money has gone all the way from the cardholder to the merchant. Journey complete!'};
+  if(c.onus)return[{at:2,t:'On-Us: issuer and acquirer are the same bank, so no network settles it. No interchange to another member, no scheme fees.'},{at:3,fund:[1,3],m:'book €',t:'Settlement is an <b>internal book transfer</b> from the bank\'s issuing account to its acquiring account.'},ms,mf,cb];
+  return[{at:2,t:v?'<b>VSS</b> (VisaNet Settlement Service) takes the cleared records from BASE II'+(c.mode==='single'?' / SMS':'')+' and computes each member\'s <b>net settlement position</b> in its settlement currency.':'<b>SAM</b> (Settlement Account Management) accumulates the cleared amounts from GCMS'+(c.mode==='single'?' / Single Message System':'')+', converts them to the member\'s settlement currency and computes the daily <b>net position</b>.'},
+   {at:2,m:'net',t:'Example €100.00 purchase: the issuer owes €100.00 minus <b>interchange</b> (EU caps: 0.2% debit, 0.3% credit → €'+ic.toFixed(2)+') = <b>€'+net+'</b>. Interchange is kept by the issuer, paid by the acquirer. '+(v?'Reports: VSS-110 summary, 120 interchange value, 130 reimbursement fees, 140 Visa charges, 900 reconciliation, as TC 46.':'Members receive 1644/688 Settlement Position Detail and 1644/685 Financial Position Detail.')},
+   {at:3,m:'order',t:v?'<b>Visa Treasury</b> turns the net positions into funds-transfer instructions for the designated <b>settlement bank</b>. Net credit: Visa owes the member. Net debit: the member owes Visa.':'Settlement goes out once a day, Monday to Friday (weekend activity rolls into Monday). Funds move through the <b>settlement banks</b>.'},
+   {at:4,fund:[1,4],m:'€'+net,t:'<b>Funds move</b>: the issuer\'s settlement account is debited €'+net+' and the acquirer\'s settlement account is credited €'+net+'.'},
+   ms,mf,cb]},
+ next:()=>'end',
+ terms:c=>['settlement','netpos',c.onus?'onus':c.net==='visa'?'vss':'sam','settlbank','interchange','msc','merchsettl','billing'],
+ det:()=>`<h3>Clearing vs settlement</h3><p><b>Clearing</b>: transmission, reconciliation and confirmation of transactions before settlement; final positions are established. <b>Settlement</b>: payment of the net amount owed by or to a member or merchant. <b>Billing</b>: direct debit of a net amount owed by a member or cardholder.</p><h3>Basic money flow</h3><p>Issuer debits the cardholder (plus possible fees). Network compensates and settles the members. Acquirer credits the merchant minus commission. Interchange is paid by the acquirer to the issuer.</p><h3>Acquirer flow in PowerCARD</h3><ol><li>Transaction origin (POS, ATM, e-commerce, files)</li><li>Monitoring and preparation for clearing</li><li>Merchant transaction fees</li><li>Merchant settlement (P, S) and payout transfers</li><li>Network clearing: outgoing files</li></ol>`};
+/* dispute */
+N.dsp_claim={a:'ch',lv:8,dsp:1,title:'Bonus · the cardholder disputes',
+ comps:()=>[['person','Cardholder'],['bank','Issuer'],['file','Claim']],
+ steps:()=>[{at:0,t:'Weeks later the cardholder calls the bank: something is wrong with this transaction.'},{at:1,t:'A disputed transaction starts a <b>chargeback cycle</b> handled by the network rules. It costs fees and penalties, so everyone wants it short. What is the claim?'}],
+ ch:()=>[{l:'"Not me" · fraud',s:'shield',d:'Cardholder did not authorize it',set:{dr:'fraud'},go:'dsp_iss'},{l:'Goods not received',s:'shop',d:'Paid but never delivered',set:{dr:'nr'},go:'dsp_iss'},{l:'Charged twice',s:'file',d:'Duplicate processing',set:{dr:'dup'},go:'dsp_iss'}],
+ det:()=>`<p>The issuer may first request supporting documents from the acquirer. Then it may start a dispute manually (cardholder claim, internal rules) or automatically (rules that need no check, or checks on the presentment). Visa can also start a cycle itself for fraud or authorization data. If issuer and acquirer don't agree, the scheme arbitrates.</p>`};
+N.dsp_iss={a:'iss',lv:8,dsp:1,title:c=>'Issuer · '+(c.net==='visa'?'Visa Claims Resolution':'Mastercom'),
+ comps:c=>c.net==='visa'?[['bank','Issuer (PowerCARD)'],['globe','VROL'],['file','BASE II'],['server','Acquirer']]:[['bank','Issuer (PowerCARD)'],['globe','Mastercom'],['file','GCMS / IPM'],['server','Acquirer']],
+ steps:c=>{const cat={fraud:['10.x Fraud','Allocation'],nr:['13.x Consumer dispute','Collaboration'],dup:['12.x Processing error','Collaboration']}[c.dr];
+  if(c.net==='visa')return[{at:0,t:'Since 2018 Visa uses <b>VCR</b> (Visa Claims Resolution) through <em>VROL</em>: a liability-allocation model instead of claims and litigation.'},
+   {at:1,m:cat[0],t:'This claim falls under <b>'+cat[0]+'</b>, handled in <b>'+cat[1]+'</b> mode. '+(cat[1]==='Allocation'?'Visa assigns liability automatically from the transaction data (fraud 10.x, authorization 11.x).':'Issuer and acquirer exchange evidence (processing errors 12.x, consumer disputes 13.x). A retrieval request (TC 52) can ask for the transaction document first.')},
+   {at:0,m:'TC15',t:'In PowerCARD <b>Client Host mode</b> (<code>VCR_PROCESSING_MODE = CH</code>) the user creates the dispute on PowerCARD screens with the VROL IDs, and it leaves in the outgoing BASE II file as a <b>TC 15</b>. In VROL mode, it is captured directly in VROL.'},
+   {at:2,m:'TC33',t:'Visa sends <b>TC 33</b> notices on the dispute status; the acquirer gets the TC 15 in its incoming file.'},
+   {at:3,m:'TC15',t:'The acquirer now has the dispute. Credit cardholders can see a temporary credit posted by the issuer meanwhile.'}];
+  return[{at:0,t:'Since 2019 Mastercard manages the whole lifecycle in <b>Mastercom</b>, one case per dispute.'},
+   {at:1,m:'1644/603',t:c.dr==='fraud'?'Fraud claims go straight to chargeback; a <b>retrieval request</b> (1644/603) is optional to ask for the transaction document, answered by a 1644/605 fulfilment.':'The issuer may first send a <b>retrieval request</b> (1644/603); the acquirer fulfils it (1644/605).'},
+   {at:1,m:'1442/450',t:'The issuer raises the <b>first chargeback</b>: 1442 with DE 24 = <b>450</b> (full) or 453 (partial) and a reason code in DE 25. Categories: authorization, cardholder dispute, fraud, point-of-interaction error.'},
+   {at:0,m:'API · TQR4',t:'PowerCARD supports two modes (<code>MCOM_PROCESSING_MODE</code>): <b>API</b> — disputes created in PowerCARD and sent to Mastercom by API; <b>TQR4</b> — created in the Mastercom Claims Manager UI. Either way <b>TQR4</b> advices report the actions.'},
+   {at:3,m:'1442/450',t:'The acquirer receives the chargeback in its incoming IPM file.'}]},
+ next:()=>'dsp_acq',det:()=>`<h3>Visa: PowerCARD operations</h3><table><tr><th>Operation</th><th>Client Host</th></tr><tr><td>Send dispute</td><td>TC 15/16/17 via BASE II</td></tr><tr><td>Cancel dispute</td><td>TC 35/36/37</td></tr><tr><td>Visa fees</td><td>TC 10 / TC 20</td></tr><tr><td>Report fraud</td><td>TC 40</td></tr><tr><td>Chargeback posting, memo, hold, reactivate</td><td>Internal to PowerCARD</td></tr></table><h3>Mastercard: API mode</h3><p>Chargeback, fraud reporting sent to Mastercom by API; chargeback posting, memo capture, full reversal, hold and reactivation are internal to PowerCARD. Pre-arbitration / arbitration and pre-compliance / compliance cases are handled only in Mastercom.</p>`};
+N.dsp_acq={a:'acq',lv:8,dsp:1,title:'Acquirer · answer the chargeback',
+ comps:()=>[['file','Incoming file'],['server','Dispute case'],['shop','Merchant evidence']],
+ steps:c=>[{at:0,m:c.net==='visa'?'TC15':'1442/450',t:'The acquirer loads the incoming file ('+(c.net==='visa'?'visa_load_incoming':'processing_ipm_incoming_file')+' job). The chargeback opens a <b>case</b> linked to the original transaction.'},
+  {at:1,t:'The case screen shows the reason code, amounts and deadlines. The acquirer asks the merchant for evidence: signed receipt, delivery proof, refund already made…'},
+  {at:2,t:'Decision time.'}],
+ ch:c=>[{l:'Accept',s:'coin',d:'Evidence missing: pass the loss to the merchant',set:{dacc:'acc'},go:'dsp_end'},{l:'Representment',s:'file',d:c.net==='visa'?'Contest with evidence: TC 05 second presentment':'Contest with evidence: 1240/205 second presentment',set:{dacc:'rep'},go:'dsp_end'}],
+ det:()=>`<p><b>Manual chargeback posting</b>: when the chargeback is legitimate, the user posts it to the merchant, the institution or both. The reference amount can be the chargeback or the settlement amount; posted amounts must add up. It can be edited until end-of-day jobs run, then only reversed. Merchant settlement P then S applies it, and a chargeback detail file can go to the merchant's bank.</p><p><b>Manual representment</b> (Visa, Host mode, collaboration): captured as an action on the case, sent by visa_generate_outgoing.</p>`};
+N.dsp_end={a:'net',lv:8,dsp:1,title:'Network · how it ends',
+ comps:c=>[['server','Acquirer'],['globe',c.net==='visa'?'Visa':'Mastercard'],['bank','Issuer'],['scale','Arbitration']],
+ steps:c=>c.dacc==='acc'?[{at:0,m:'posting',t:'The acquirer accepts. A <b>manual chargeback posting</b> debits the merchant in the next merchant settlement (P then S).'},{at:2,t:'The issuer keeps the funds and makes the cardholder\'s temporary credit final. Case closed.'}]:
+  [{at:0,m:c.net==='visa'?'TC05':'1240/205',t:'The acquirer sends a <b>second presentment</b> with evidence: '+(c.net==='visa'?'a TC 05 representment through BASE II.':'IPM 1240 DE 24 = 205 (full) or 282 (partial).')},
+   {at:2,t:'The issuer reviews it. If not convinced, it escalates: '+(c.net==='visa'?'<b>pre-arbitration</b> in VROL.':'an <b>arbitration chargeback</b> (1442/451 · 454) or a pre-arbitration case in Mastercom.')},
+   {at:3,m:'ruling',t:'If they still disagree, the scheme rules in <b>arbitration</b>. The loser pays the amount plus fees.'},
+   {at:1,m:c.net==='visa'?'TC10/20':'1740',t:'Fees move between members via '+(c.net==='visa'?'<b>TC 10</b> fee collection or <b>TC 20</b> funds disbursement (e.g. the losing issuer pays a $50 dispute fee).':'<b>1740</b> fee collection messages (700 member generated, 780 return, 781 resubmission, 782 arbitration return, 783 system generated).')}],
+ next:()=>'end',det:()=>`<h3>Fee use-cases</h3><p><b>TC 10</b>: a stolen card is captured at Bank B's ATM; Bank A (issuer) pays Bank B a $100 recovery reward. <b>TC 20</b>: an issuer loses a dispute and pays a $50 processing fee to the acquirer.</p>`};
+N.end={a:'stl',lv:0,end:1,title:'Scenario cleared!'};
+
+
+/* ---------- glossary ---------- */
+const TERMS={
+pan:['PAN','Primary Account Number: the card number. First 6–8 digits = BIN, last digit = Luhn check.'],
+bin:['BIN / IIN','Bank Identification Number: identifies the issuer and card range; the key for routing.'],
+luhn:['Luhn key','Check digit at the end of the PAN that catches typing errors.'],
+token:['Token','Substitute card number usable only in one domain (device, merchant); the token service maps it back to the PAN.'],
+cardauth:['Card authentication','Proves the instrument is genuine: CVV1, CVV2, iCVV, ARQC cryptograms.'],
+chauth:['Cardholder authentication','Proves the user is the legitimate holder: PIN, biometrics, OTP, 3-D Secure.'],
+debit:['Debit card','Funds taken directly from the bank account, checked in real time.'],
+credit:['Credit card','Purchases paid with a credit line and repaid later, with or without interest.'],
+prepaid:['Prepaid card','Loaded with funds in advance, not linked to a bank account.'],
+cbs:['CBS','Core banking system (e.g. T24): manages accounts, deposits, loans and the general ledger.'],
+otb:['Open-to-buy','Credit limit − balance − pending authorizations: what the cardholder can still spend.'],
+pos:['POS','Point of sale: terminal where the card and cardholder are present.'],
+atm:['ATM','Automated teller machine: unattended terminal dispensing cash.'],
+ecomm:['E-commerce','Business performed over the internet; card-not-present.'],
+mpos:['mPOS','Mobile POS: a phone or small reader used as a terminal.'],
+acquirer:['Acquirer','Bank holding the merchant relationship and receiving its transactions.'],
+psp:['PSP','Payment service provider: connects merchants to acquirers and networks as a service.'],
+iso:['ISO / MSP','Independent Sales Organization (Visa) / Member Service Provider (Mastercard): intermediary between merchant and acquirer.'],
+mcc:['MCC','Merchant category code: 4 digits describing the business activity (e.g. 5411 groceries, 6011 ATM).'],
+emv:['EMV','Chip standard by Europay, Mastercard, Visa: dynamic cryptograms per transaction.'],
+apdu:['APDU','Command/response units exchanged between card and terminal (ISO/IEC 7816).'],
+arqc:['ARQC','Authorization Request Cryptogram: the chip asks to go online.'],
+arpc:['ARPC','Authorization Response Cryptogram: the issuer proves its answer to the chip.'],
+tcaac:['TC / AAC','Transaction Certificate (approved) / Application Authentication Cryptogram (declined).'],
+cvm:['CVM','Cardholder verification method: online/offline PIN, signature, no CVM, CDCVM.'],
+pinblock:['PIN block','Encrypted PIN format; translated between keys inside an HSM, never in clear.'],
+floor:['Floor limit','Amount above which the terminal must go online.'],
+entrymode:['POS entry mode (DE 22)','How the card was read: 05 chip, 07 contactless, 80 fallback, 90 stripe, 01/81 keyed or e-commerce.'],
+nfc:['NFC · ISO/IEC 14443','Short-range radio standard used for contactless cards and phones.'],
+cvmlimit:['Contactless CVM limit','Amount under which a tap needs no PIN.'],
+magstripe:['Magnetic stripe','Static track data (track 1/2); easy to skim, being phased out.'],
+fallback:['Fallback','Using the stripe after a chip read failure; high risk, flagged with entry mode 80.'],
+cvv1:['CVV1 / CVC1','Verification value encoded on the magnetic stripe.'],
+cvv2:['CVV2 / CVC2','3-digit value printed on the back, used card-not-present.'],
+cnp:['Card-not-present','No physical card at the merchant: e-commerce, MOTO, in-app, recurring.'],
+threeds:['EMV 3-D Secure','Online cardholder authentication between merchant 3DS server, scheme directory server and issuer ACS.'],
+acs:['ACS','Access Control Server of the issuer: decides frictionless or challenge.'],
+cavv:['CAVV / AAV','Proof of 3DS authentication (Visa CAVV, Mastercard AAV-UCAF) sent in the authorization.'],
+eci:['ECI','Electronic commerce indicator: authenticated, attempted or not authenticated.'],
+pcidss:['PCI DSS','Security standard for anyone storing, processing or transmitting card data.'],
+moto:['MOTO','Mail order / telephone order: card details given remotely, keyed in a virtual terminal.'],
+ndc:['NDC / DDC / Diebold','Protocols used by an ATM server to drive the ATM device.'],
+dpan:['DPAN','Device token stored in a phone wallet in place of the real card number.'],
+cdcvm:['CDCVM','Consumer device CVM: fingerprint or face check done on the phone.'],
+hce:['Secure element / HCE','Where the wallet keeps the token: a secure chip, or host card emulation in the cloud.'],
+tsp:['Token service (VTS / MDES)','Network service that issues tokens, validates cryptograms and swaps token ↔ PAN.'],
+cof:['Credential on file','Card stored by the merchant (ideally as a network token) for future payments.'],
+cit:['CIT','Cardholder-initiated transaction: the cardholder is present and acts.'],
+mit:['MIT','Merchant-initiated transaction: recurring or unscheduled, cardholder absent, linked to a first CIT.'],
+iso8583:['ISO 8583','Standard message format for card payments: MTI + bitmap + data elements.'],
+mti:['MTI','Message Type Indicator: version, class, function, origin (e.g. 0100, 0110, 1240).'],
+bitmap:['Bitmap','Bits flagging which data elements are present in the message.'],
+stan:['STAN (DE 11)','System trace audit number: identifies a message in a session.'],
+ppwm:['PPWM / POS-ISO / CB2A','Protocols between POS terminals and the acquirer POS server.'],
+hsm:['HSM','Hardware security module: holds keys, translates PIN blocks, checks cryptograms and CVVs.'],
+routing:['Routing','Choosing the destination resource (own issuer, network, host) from criteria such as BIN, MCC, amount.'],
+onus:['On-Us','Acquirer and issuer are the same bank: no network, no scheme fees.'],
+offus:['Off-Us','Acquirer and issuer differ: the network routes, clears and settles.'],
+dual:['Dual message','Online authorization first, financial clearing record later in a file.'],
+single:['Single message','One online message carries authorization, clearing and settlement data.'],
+vip:['VIP (BASE I / SMS)','Visa Integrated Payments: BASE I for dual, SMS for single message.'],
+banknet:['Banknet (CIS / MDS)','Mastercard network; CIS spec for dual message, MDS for single message.'],
+mip:['MIP / VAP','Mastercard Interface Processor / Visa Access Point: the member\'s gateway into the network.'],
+stip:['STIP / Stand-In','The network authorizes on the issuer\'s behalf when it is unavailable.'],
+advice:['Advice (0120)','Message telling the issuer about an authorization made without it.'],
+saf:['SAF','Store and forward: queues advices until the destination is back.'],
+stoplist:['Stop list','Cards, BINs or ranges blocked for a period, with a reason.'],
+velocity:['Velocity / card caps','Limits on amount and count per period, channel or domain.'],
+standin:['Stand-in mode (On-Us)','PowerCARD authorizes with its own data when the CBS can\'t be reached.'],
+de39:['Response code (DE 39)','00 approved, 05 do not honor, 51 insufficient funds, 55 wrong PIN, 91 issuer unavailable.'],
+approval:['Approval code (DE 38)','Code returned by the issuer with an approval.'],
+reversal:['Reversal (0400 / 0420)','Cancels an authorization, e.g. after a timeout, to release the hold.'],
+clearing:['Clearing','Collecting, validating and forwarding transactions between members, computing fees, before settlement.'],
+remit:['Remittance / batch','The merchant terminal\'s upload of the day\'s transactions to the acquirer.'],
+presentment:['Presentment','The acquirer\'s clearing record asking the issuer for payment (TC 05, IPM 1240/200).'],
+matching:['Matching','Linking the clearing record to its authorization, one-to-one or incremental.'],
+interchange:['Interchange','Fee paid by the acquirer to the issuer on each transaction.'],
+base2:['BASE II','Visa clearing system.'],
+ctf:['CTF / ITF','Center Transaction File (member side) / Interchange Transaction File (VisaNet side).'],
+vcx:['VCX','Visa Clearing Exchange: gateway converting CTF ↔ ITF; does not clear itself.'],
+tc:['TC / TCR','Transaction code (type of record) / Transaction component record (data block).'],
+ipm:['IPM','Integrated Product Messages: Mastercard clearing format based on ISO 8583-1993.'],
+gcms:['GCMS','Global Clearing Management System: Mastercard clearing, 6 cycles a day.'],
+bulk:['Bulk type','File type code: R111 bank → Mastercard, T112 Mastercard → bank.'],
+optimizer:['Clearing Optimizer','Mastercard software that validates IPM files before sending.'],
+pds:['PDS','Private data subelements carried inside DE 48, 62, 123–125.'],
+onusfile:['ONUS transaction file','Internal file passing On-Us transactions from acquiring to issuing.'],
+settlement:['Settlement','Payment of the net amount owed by or to a member or merchant.'],
+netpos:['Net settlement position','All of a member\'s cleared amounts and fees netted into one figure per day.'],
+vss:['VSS','VisaNet Settlement Service: computes net positions, reports VSS-110…900.'],
+sam:['SAM','Mastercard Settlement Account Management: daily net settlement positions.'],
+settlbank:['Settlement bank','Bank that executes the funds transfers between members.'],
+msc:['MSC','Merchant service charge: commission the acquirer keeps (interchange + scheme fees + margin).'],
+merchsettl:['Merchant settlement (P / S)','PowerCARD batch: P shows pending balances, S pays the merchant.'],
+billing:['Billing','Debiting the cardholder: CBS debit, credit statement or prepaid balance.'],
+chargeback:['Chargeback','The issuer returns a disputed transaction to the acquirer.'],
+retrieval:['Retrieval request','Request for a copy of the transaction document (TC 52, IPM 1644/603).'],
+represent:['Representment','The acquirer contests a chargeback with evidence (TC 05, IPM 1240/205).'],
+arbitration:['Arbitration','The scheme decides who bears the loss when members disagree.'],
+reason:['Reason code','Why the dispute was raised (e.g. Visa 10.x fraud, 13.x consumer).'],
+vcr:['VCR / VROL','Visa Claims Resolution, run through Visa Resolve Online.'],
+mcom:['Mastercom / TQR4','Mastercard dispute platform; TQR4 reports the dispute actions.'],
+allocation:['Allocation / collaboration','Visa models: automatic liability (fraud, authorization) vs evidence exchange (processing, consumer).'],
+fee:['Fee collection','Fees between members: Visa TC 10/20, Mastercard 1740.']};
+const CHT={chip:['emv','apdu','arqc','tcaac','cvm','pinblock','floor','entrymode','ppwm'],nfc:['nfc','emv','arqc','cvmlimit','entrymode','ppwm'],swipe:['magstripe','fallback','cvv1','entrymode'],ecom:['cnp','cvv2','threeds','acs','cavv','eci','pcidss'],moto:['moto','cnp','cvv2'],atm:['atm','ndc','pinblock','arqc'],wnfc:['dpan','cdcvm','hce','nfc','tsp'],inapp:['dpan','cdcvm','tsp','cnp'],cof:['cof','token','tsp','cit'],mit:['mit','cit','cof']};
+const NT={ch_inst:()=>['pan','bin','luhn','token','cardauth','chauth'],ch_type:c=>['debit','credit','prepaid',c.ctype==='credit'?'otb':'cbs'],mer_chn:()=>['pos','atm','ecomm','mpos','acquirer','psp','iso','mcc'],
+ mer_flow:c=>CHT[c.chn]||[],acq_front:()=>['iso8583','mti','bitmap','stan','ppwm','hsm','routing','bin','onus','offus'],
+ net_mode:c=>['dual','single',c.net==='visa'?'vip':'banknet','mip'],net_route:c=>['stip','advice','bin',...(c.inst!=='card'?['tsp']:[])],stip:()=>['stip','advice','saf'],
+ iss_chk:c=>['cardauth','chauth','arqc','arpc','stoplist','velocity',c.ctype==='credit'?'otb':'cbs',...(c.onus?['standin']:[])],resp:()=>['de39','approval','arpc','tcaac','reversal'],
+ clr:c=>['clearing','remit','presentment','matching','interchange',...(c.onus?['onusfile']:c.mode==='single'?['single']:c.net==='visa'?['base2','ctf','vcx','tc']:['ipm','gcms','bulk','optimizer','pds'])],
+ dsp_claim:()=>['chargeback','retrieval','reason'],dsp_iss:c=>['chargeback','reason','retrieval',c.net==='visa'?'vcr':'mcom',...(c.net==='visa'?['allocation']:[])],dsp_acq:()=>['chargeback','represent','reason'],dsp_end:()=>['represent','arbitration','fee']};
+function termsFor(nid){const n=N[nid];const f=n.terms||NT[nid];return f?f(S.ctx).filter(k=>TERMS[k]):[]}
+
+/* ---------- PowerCARD layer ---------- */
+const CRS={pay:'Payment Journey · the concepts of electronic payment (HPS Academy, Day 01)',iss:'Initial Training PowerCARD-Issuer · e-payment tools, hierarchy & catalogue',acq:'Initial Training PowerCARD-Acquirer · merchant contract, transaction flow, settlement conditions',sw:'Initial Training PowerCARD-Switch · exchanges between members, authorization processing',itf:'Issuer Transaction Flow (PowerCARD)',vcl:'Visa Clearing · BASE II structure & VSS settlement',mcl:'Mastercard Clearing · GCMS, IPM format & SAM',idm:'Issuer Dispute Management · PowerCARD V3.5',adb:'Acquirer Dispute Bootcamp · PowerCARD V3.5'};
+Object.assign(TERMS,{
+pciss:['PowerCARD-Issuer','HPS module for card issuing: clients, accounts, catalogue, card production, billing, statements.'],
+pcacq:['PowerCARD-Acquirer','HPS merchant management platform: boarding, pricing, clearing, merchant settlement, disputes.'],
+pcsw:['PowerCARD-Switch','HPS switching engine: routing, stand-in, authorization, SAF, multichannel, real-time fraud, active-active.'],
+xpos:['PowerCARD-xPOS / ATM server','Interfaces that drive POS terminals and ATMs and convert their messages to ISO 8583.'],
+catalogue:['Catalogue','Products offered by the institution; issuer side: technical → generic → customizable → marketable product.'],
+elc:['Contract element (ELC)','One catalogue product attached to a merchant contract (acceptance, equipment or service).'],
+acceptor:['Acceptor point','Association of an acceptance ELC, an MCC and a site.'],
+resource:['Resource','Anything the authorization system talks to: POS/ATM server, HSM, VISA, MCD, host, stand-in.'],
+panact:['PAN activity','PowerCARD screen showing every authorization of a PAN: processed, pending or declined.'],
+recycling:['Manual recycling','Correcting and re-submitting rejected transactions after data control.'],
+eod:['End of day (EOD)','Batch chain: fees, posting, billing, files to the CBS, loyalty, archiving.'],
+globals:['PowerCARD globals','Institution parameters, e.g. ENABLE_VCR, VCR_PROCESSING_MODE, MCOM_ENABLED, MCOM_PROCESSING_MODE.'],
+dcase:['Dispute case','PowerCARD screen grouping every event of a disputed transaction; actions are added through Event details.']});
+const PCD={
+ ch_inst:c=>({on:1,m:'PowerCARD-Issuer',t:'Issued this instrument: client, account and payment instrument created from the issuer catalogue, PAN range and numbering, card production / embossing file and PIN mailer.'+(c.inst&&c.inst!=='card'?' Wallet tokens are provisioned through the PowerCARD-Wallet interface.':''),k:['Issuer catalogue: payment instrument, account, loyalty, add-on products','Client → account → payment instrument structure','Card & PIN production file to the embosser'],tm:['pciss','catalogue'],cr:['iss','pay']}),
+ ch_type:c=>({on:1,m:'PowerCARD-Issuer',t:'The account product decides the processing: debit cards post to the core banking system through the bank host interface; credit and prepaid accounts live inside PowerCARD (credit line, open-to-buy, statement, interest, prepaid balance).',k:['Account product: minimum payment, statement, interest, aging, fees','Card/account structures (one card – several accounts…)','Posting rules engine'],tm:['pciss','catalogue'],cr:['iss']}),
+ mer_chn:c=>({on:1,m:'PowerCARD-Acquirer',t:'The merchant was boarded here: merchant → site → acceptor point, contract elements (acceptance, equipment, service products), MCC, pricing and settlement account.',k:['Subscription wizard','General catalogue: acceptance, equipment and management products','Merchant hierarchy and acceptor points'],tm:['pcacq','elc','acceptor'],cr:['acq']}),
+ mer_flow:c=>{const f=chn(c).f;return{on:1,m:f==='atm'?'PowerCARD-Switch · ATM interface':f==='pos'?'PowerCARD-Switch · xPOS interface':'PowerCARD-Switch · gateway / Connect APIs',t:'The card ↔ terminal dialogue runs in the terminal\'s EMV kernel; PowerCARD takes over the moment the '+(f==='atm'?'ATM':f==='pos'?'terminal':'gateway')+' connects. '+(f==='atm'?'The PowerCARD-ATM interface drives the ATM (NDC/DDC screens, cassettes, journal) and handles ATM cutoff.':f==='pos'?'The PowerCARD-xPOS interface manages terminal parameters and keys and speaks PPWM with the POS.':'The e-commerce gateway / PowerCARD Connect APIs receive the request and pass it to the switch.'),k:['POS & ATM driving: PowerCARD-xPOS, PowerCARD-ATM, 3rd-party interfaces','Acceptor point configuration','Terminal parameters'],tm:['xpos','acceptor'],cr:['sw','acq']}},
+ acq_front:c=>({on:1,m:'PowerCARD-Switch (acquirer)',t:'Message switching, protocol management, routing module, HSM interface, store-and-forward, real-time fraud detection and authorization supervision, in a highly available (active-active) setup.',k:['Routing criteria: transaction, merchant, card, amount, customer · primary / secondary / third path','Resources: POS server, ATM server, HSM, VISA, MCD, host, stand-in','Authorization list and details'],tm:['pcsw','resource'],cr:['sw']}),
+ net_mode:c=>({on:0,m:'Scheme systems at work',t:(c.net==='visa'?'VisaNet (VIP)':'Banknet')+' processes the message. PowerCARD sits at both ends through its international scheme interfaces ('+(c.net==='visa'?'BASE I / SMS':'CIS / MDS')+').',k:['International scheme interfaces in PowerCARD-Switch'],tm:['pcsw'],cr:['sw']}),
+ net_route:c=>({on:0,m:'Scheme systems at work',t:'Routing, detokenization and stand-in happen inside the network. The issuer\'s PowerCARD-Switch interface is waiting for the '+msgReq(c)+'.',k:['Issuer authorization interfaces · international schemes'],tm:['pcsw'],cr:['sw']}),
+ stip:c=>({on:0,m:'Scheme stand-in',t:'The network answered alone. When the link is back, PowerCARD receives the 0120 advice and updates velocity and open-to-buy (stand-in / SAF module).',k:['Stand-in / SAF module'],tm:['pcsw'],cr:['sw']}),
+ iss_chk:c=>({on:1,m:'PowerCARD Authorization Management (issuer)',t:'Issuer authorization module: data validation, HSM interface (ARQC/ARPC, CVV, PIN), EMV scripting module, fraud management (PowerCARD-Fraud or 3rd party), stop list, card caps, bank host interface to the CBS'+(c.onus?' and On-Us stand-in when the CBS is down':'')+'.',k:['PAN activity','Authorization list & details','Risk management · stop list (card, BIN, range)'],tm:['panact','pcsw'],cr:['sw']}),
+ resp:c=>({on:1,m:'PowerCARD-Switch (both sides)',t:'The issuer side builds the response and logs the authorization for later matching; the acquirer side converts it back to the device protocol. PAN activity is updated.',k:['PAN activity','Authorization supervision'],tm:['panact'],cr:['sw']}),
+ clr:c=>({on:1,m:c.onus?'PowerCARD-Acquirer → PowerCARD-Issuer':'PowerCARD-Acquirer · PowerCARD-Issuer',t:c.onus?'ONUS POS activity files go straight from the acquiring module to the issuing module: control, matching, preparation for clearing.':c.mode==='single'?'Single message transactions are prepared for clearing from the online data; PowerCARD loads the scheme reconciliation reports.':'Acquirer: data control (valid / rejected / manual recycling), merchant fees, outgoing network file ('+(c.net==='visa'?'BASE II CTF via visa_generate_outgoing':'IPM R111')+'). Issuer: incoming file load ('+(c.net==='visa'?'visa_load_incoming':'processing_ipm_incoming_file')+'), consistency and business checks, matching, potential chargeback check, pre-clearing.',k:['Transaction monitoring and preparation for clearing','Incoming / outgoing network file jobs','Monetary adjustment, suspend or reverse a transaction'],tm:['recycling','eod'],cr:[c.net==='mc'?'mcl':'vcl','itf']}),
+ stl:c=>({on:1,m:'PowerCARD-Acquirer · PowerCARD-Issuer',t:'Acquirer: merchant billing (commission, fees), merchant settlement P then S, payout transfers, statements. Issuer: end-of-day credit billing or debit file to the CBS, fees, loyalty; the accounting module books it all. Network settlement reports ('+(c.net==='mc'?'1644/688':'VSS, TC 46')+') are loaded for reconciliation.',k:['Merchant settlement batch (mode P, mode S)','Merchant statement','Issuer EOD processes and accounting'],tm:['eod'],cr:['acq','itf']}),
+ dsp_claim:c=>({on:1,m:'PowerCARD Dispute Management (issuer)',t:'A dispute case opens on the transaction; memo capture and transaction hold are available right away.',k:['Dispute case screen','Memo capture, transaction hold / reactivation'],tm:['dcase'],cr:['idm']}),
+ dsp_iss:c=>({on:1,m:'PowerCARD Dispute Management (issuer)',t:c.net==='visa'?'Visa: ENABLE_VCR = Y and VCR_PROCESSING_MODE = CH (disputes created in PowerCARD, sent in BASE II) or VROL (created in VROL).':'Mastercard: MCOM_ENABLED = Y and MCOM_PROCESSING_MODE = API (created in PowerCARD, sent through the Mastercom API) or TQR4 (created in Claims Manager).',k:['PowerCARD globals for dispute modes','Chargeback posting and cancellation','Full transaction reversal'],tm:['globals','dcase'],cr:['idm']}),
+ dsp_acq:c=>({on:1,m:'PowerCARD Dispute Management (acquirer)',t:'The incoming '+(c.net==='visa'?'TC 15 is loaded by visa_load_incoming.sh':'chargeback is loaded by processing_ipm_incoming_file.sh')+' and opens the case. Actions: manual representment, manual chargeback posting.',k:['Dispute case · Event details · Add action','Manual representment','Manual chargeback posting'],tm:['dcase','globals'],cr:['adb']}),
+ dsp_end:c=>({on:1,m:'PowerCARD-Acquirer',t:'Chargeback posting is applied by merchant settlement (P then S); merchant_settl_chargeback_file can send the details to the merchant\'s bank. Fees: Visa fees capture (TC 10/20) then network fee posting.',k:['Merchant settlement P / S','Visa fees capture & network fee posting'],tm:['dcase'],cr:['adb']})};
+const ACAD='academy@hps-worldwide.com';
+function upskill(nid){const f=PCD[nid];if(!f)return'';const d=f(S.ctx),sub=encodeURIComponent('PayQuest question – '+ev(N[nid].title,S.ctx));
+ return `<h3>PowerCARD upskilling</h3><p><b style="color:#ff8c1a">${d.on?'Active':'Standby'} · ${d.m}</b><br>${d.t}</p><p><b>Where to look</b></p><ul>${d.k.map(x=>`<li>${x}</li>`).join('')}</ul><p><b>PowerCARD terminology</b></p><table>${d.tm.map(k=>`<tr><td style="white-space:nowrap;color:#ff8c1a">${TERMS[k][0]}</td><td>${TERMS[k][1]}</td></tr>`).join('')}</table><p><b>HPS Academy training</b></p><ul>${d.cr.map(k=>`<li>${CRS[k]}</li>`).join('')}</ul>
+ <div class="ask"><a class="btn" href="mailto:${ACAD}?subject=${sub}" target="_blank" rel="noopener">ASK HPS ACADEMY</a><span class="mail">${ACAD}</span><button class="btn ghost" id="cpm">COPY ADDRESS</button></div>`}
+
+/* ---------- phases ---------- */
+function phaseOf(id,c){if(['stip','resp'].includes(id))return c.out==='decl'?'rspko':'rsp';if(id==='clr')return'clr';if(id==='stl')return'stl';if(id.startsWith('dsp'))return'dsp';if(id==='end')return c.dspDone?'dsp':c.out==='decl'?'rspko':'stl';return'req'}
+const PHN={req:'AUTHORIZATION REQUEST ▶',rsp:'◀ AUTHORIZATION RESPONSE',rspko:'◀ AUTHORIZATION RESPONSE · DECLINED',clr:'CLEARING · FILE EXCHANGE',stl:'SETTLEMENT · FUNDS MOVEMENT',dsp:'DISPUTE · CHARGEBACK CYCLE'};
+function rail(ph,c){const nt=c.onus!==true,R={req:[['ch'],['mer','card data'],['acq',c.chn?PROTO[chn(c).f].split(' · ')[0]:''],nt&&['net',msgReq(c)],['iss',c.onus?msgReq(c):'']],
+ rsp:[['iss'],nt&&['net',msgRsp(c)],['acq',c.onus?msgRsp(c):''],['mer',''],['ch','']],clr:[['mer'],['acq','remittance'],nt&&['net',c.onus?'':'outgoing file'],['iss',c.onus?'ONUS file':'incoming file']],
+ stl:[['ch'],['iss','debit'],nt&&['net','net position'],['acq','funds'],['mer','payout']],dsp:[['ch'],['iss','claim'],['net','chargeback'],['acq',''],['mer','evidence']]};R.rspko=R.rsp;
+ return(R[ph]||[]).filter(Boolean)}
+
+/* ---------- quiz ---------- */
+const Q=[
+['base','Which actor holds the merchant contract and receives its transactions?',['Issuer','Acquirer','Network','Processing center'],1,'The acquirer manages merchants and terminals and sends their transactions to the network.'],
+['base','Who issues BINs, defines message formats and arbitrates disputes?',['The acquirer','The network / scheme','The issuer','The merchant'],1,'Networks set rules and formats, issue BINs, route, clear, settle and arbitrate.'],
+['base','ISO 8583 MTI 0100 is…',['A financial request','An authorization request from the acquirer','A reversal advice','A file header'],1,'0 = 1987 version, 1 = authorization class, 0 = request, 0 = acquirer origin.'],
+['base','What does the bitmap tell the receiver?',['The card brand','Which data elements are present','The amount','The encryption key'],1,'Each bit flags whether a data element is in the message.'],
+['base','Which statement is true?',['Every authorization is a transaction','A balance inquiry is a financial transaction','A transaction is a financial authorization accepted and settled','Clearing happens before authorization'],2,'Non-financial authorizations (PIN change, balance) are never transactions.'],
+['base','Interchange is paid…',['By the issuer to the acquirer','By the acquirer to the issuer','By the cardholder to the network','By the merchant to the issuer directly'],1,'The issuer settles the amount minus interchange to the acquirer.'],
+['base','In PowerCARD, merchant settlement runs in which modes?',['A then B','P (pending) then S (settle)','Online only','R111 then T112'],1,'P shows pending balances, S settles them to the merchant.'],
+['base','At clearing, the issuer first…',['Sends a 0100','Matches the presentment with the earlier authorization','Pays the merchant','Prints a receipt'],1,'Matching can be one-to-one or incremental, then posting follows.'],
+['offus','Off-Us means…',['Acquirer = issuer','Acquirer ≠ issuer, a network is involved','The card is blocked','The terminal is offline'],1,'On-Us needs no network; Off-Us goes through Visa, Mastercard or a switch.'],
+['onus','On-Us debit card, link to the CBS down. PowerCARD…',['Always declines','Answers in stand-in mode','Sends it to Visa','Waits until tomorrow'],1,'Stand-in mode uses PowerCARD data when the CBS cannot be reached.'],
+['debit','A debit authorization checks funds…',['In the credit line','In the bank account via the core banking system','In a prepaid wallet','Nowhere'],1,'Debit = real-time check against the bank account.'],
+['credit','Open-to-buy is…',['The merchant floor limit','Credit limit − balance − pending authorizations','The interchange rate','The PIN try counter'],1,'It is the room left on the credit line.'],
+['prepaid','A prepaid card is…',['Linked to a current account','Loaded in advance, not linked to a bank account','Always credit','Only virtual'],1,'Gifts, travel, payroll or controlled spending.'],
+['chip','What cryptogram does the chip send when it wants to go online?',['TC','AAC','ARQC','CVV2'],2,'ARQC = Authorization Request Cryptogram; the issuer answers with an ARPC.'],
+['chip','Which data element carries EMV chip data?',['DE 2','DE 39','DE 55','DE 41'],2,'DE 55 = ICC system-related data.'],
+['nfc','Contactless payments use which standard?',['ISO/IEC 14443','ISO 20022','ISO 7813','NDC'],0,'NFC proximity cards follow ISO/IEC 14443.'],
+['swipe','POS entry mode 80 means…',['Contactless','E-commerce','Chip fallback to magstripe','Manual key entry'],2,'Fallback is risky; issuers often decline it.'],
+['pos','Which protocols link a POS to the acquirer POS server?',['NDC, DDC, Diebold','PPWM, POS-ISO, CB2A','BASE II, IPM','TQR4, TC33'],1,'NDC/DDC/Diebold are ATM protocols.'],
+['atm','ATM server ↔ ATM protocols are…',['NDC, DDC, Diebold','PPWM','CIS','VCX'],0,'The ATM server drives the device with these protocols.'],
+['ecom','In EMV 3-D Secure, who authenticates the cardholder?',['The merchant','The acquirer','The issuer\'s ACS','The terminal'],2,'The directory server finds the ACS, which decides frictionless or challenge.'],
+['cnp','Which value checks the card in card-not-present?',['CVV1','iCVV','CVV2/CVC2','ARPC'],2,'CVV2 is printed on the back of the card.'],
+['token','In an Off-Us token payment, where is the token swapped for the real PAN?',['At the merchant','At the network token service (VTS / MDES)','At the terminal','The issuer never gets the PAN'],1,'The issuer receives the real PAN after detokenization.'],
+['mit','A merchant-initiated recurring payment must reference…',['The CVV2','The original cardholder-initiated transaction','A new 3DS challenge','The PIN'],1,'MITs link back to the first CIT where the cardholder agreed.'],
+['visa','Visa\'s authorization and routing system is…',['GCMS','VIP','SAM','MIP'],1,'VIP contains BASE I (dual) and SMS (single).'],
+['visa','Visa\'s clearing system is…',['BASE II','BASE I','VSS','VROL'],0,'BASE II clears; VSS settles.'],
+['vdual','What does VCX do?',['Clears transactions','Converts CTF ↔ ITF and handles file exchange','Authorizes','Settles funds'],1,'VCX is the gateway; BASE II performs clearing.'],
+['vdual','A Visa purchase clearing record is…',['TC 05','TC 15','TC 92','TC 46'],0,'TC 15 is a chargeback, TC 92 a file trailer, TC 46 settlement data.'],
+['vdual','BASE II file control records are…',['TC 90 / 91 / 92','TC 01 / 02 / 03','1644/697 and 695','TC 33 / 40'],0,'Header, batch trailer, file trailer.'],
+['visa','Which VSS report is the settlement summary?',['VSS-900','VSS-110','VSS-140','VSS-130'],1,'120 interchange, 130 reimbursement fees, 140 Visa charges, 900 reconciliation.'],
+['mc','Mastercard\'s dual-message authorization interface spec is…',['MDS','CIS','IPM','SID'],1,'CIS defines the formats; MDS is single message.'],
+['mdual','An IPM first presentment is…',['1240 / DE24 200','1442 / 450','1644 / 697','1740 / 700'],0,'1442/450 is a chargeback, 1644/697 a header.'],
+['mdual','Bulk type R111 is…',['Clearing file sent by Mastercard to the bank','Clearing file sent by the bank to Mastercard','A test file','A settlement report'],1,'R = received by Mastercard; T112 is outbound to the bank.'],
+['mdual','How many GCMS clearing cycles per day?',['1','4','6','24'],2,'Settlement files still go once a day, Monday to Friday.'],
+['mc','Which system computes Mastercard net settlement positions?',['GCMS','SAM','Banknet','Clearing Optimizer'],1,'Settlement Account Management.'],
+['mdual','Clearing Optimizer is used to…',['Authorize','Validate outbound IPM files before sending','Settle funds','Manage disputes'],1,'Errors are fixed at the bank instead of being rejected by GCMS.'],
+['single','In single message…',['Two files are exchanged','One online 0200 carries authorization and clearing; clearing is immediate','There is no settlement','Only credit cards work'],1,'Dual message waits for a clearing file.'],
+['stip','The issuer is down. The network…',['Always declines','Answers via stand-in, then sends a 0120 advice','Calls the cardholder','Reroutes to another issuer'],1,'STIP / Stand-In uses issuer-defined limits.'],
+['decl','DE 39 = 51 means…',['Approved','Insufficient funds','Incorrect PIN','Issuer unavailable'],1,'55 is incorrect PIN, 91 issuer unavailable.'],
+['decl','A declined authorization is…',['Cleared the next day','Never cleared or settled','Sent as TC 05','Charged back'],1,'Only approved authorizations become transactions.'],
+['dspv','Visa\'s dispute framework since 2018 is…',['Mastercom','VCR via VROL','TQR4','GCMS'],1,'Visa Claims Resolution, liability allocation.'],
+['dspv','Fraud (10.x) and authorization (11.x) disputes use…',['Collaboration','Allocation','Arbitration only','Compliance'],1,'Processing errors (12.x) and consumer disputes (13.x) use collaboration.'],
+['dspv','A Visa dispute and its reversal travel as…',['TC 15 and TC 35','TC 05 and TC 25','TC 10 and TC 20','TC 33 and TC 40'],0,'TC 10/20 are fees; TC 33 notices; TC 40 fraud.'],
+['dspv','VCR_PROCESSING_MODE = CH means…',['Disputes are created in VROL','Disputes are created in PowerCARD and sent in BASE II files','Disputes are disabled','Mastercom is used'],1,'CH = Client Host.'],
+['dspm','Mastercard first chargeback (full) is…',['1442/450','1240/205','1644/603','1442/451'],0,'451 is arbitration chargeback, 1240/205 a second presentment.'],
+['dspm','An acquirer remedies a Mastercard chargeback with…',['1240/205 or 282','1644/697','1740/790','0420'],0,'Second presentment, full or partial.'],
+['dspm','TQR4 is…',['A clearing cycle','Mastercom\'s advice report of dispute actions','A POS protocol','A Visa report'],1,'Received in both Claims Manager and API modes.'],
+['dsp','A retrieval request asks the acquirer for…',['Money','A copy of the transaction document before a chargeback','A new PIN','The merchant contract'],1,'Visa TC 52, Mastercard 1644/603.'],
+['dsp','Visa TC 10 is used for…',['Purchases','Fee collection between members','Chargebacks','File headers'],1,'TC 20 is funds disbursement.']];
+function pathTags(c){if(c.dspDone)return['dsp',c.net==='visa'?'dspv':'dspm'];const t=['base',c.ctype,...chn(c).tag];t.push(c.onus?'onus':'offus');if(!c.onus){t.push(c.net==='visa'?'visa':'mc');if(c.mode==='dual')t.push(c.net==='visa'?'vdual':'mdual');else t.push('single')}if(c.out==='stip')t.push('stip');if(c.out==='decl')t.push('decl');if(c.inst!=='card')t.push('token');return t}
+
+/* ---------- state ---------- */
+const $=i=>document.getElementById(i);
+let S={node:null,step:0,ctx:{},hist:[],xp:0,snd:true,adm:false};
+let sb=null,AUTH={user:null,trainer:false},pt=null;const CFG=window.PQ_CONFIG||{},HAS_SB=!!(CFG.supabaseUrl&&CFG.supabaseAnonKey);
+let LOG=[];try{LOG=JSON.parse(localStorage.getItem('pq_log')||'[]');S.xp=+localStorage.getItem('pq_xp')||0}catch(e){}
+function save(){try{localStorage.setItem('pq_log',JSON.stringify(LOG));localStorage.setItem('pq_xp',S.xp)}catch(e){}if(sb&&AUTH.user){clearTimeout(pt);pt=setTimeout(()=>sb.from('progress').upsert({user_id:AUTH.user.id,xp:S.xp,log:LOG,updated_at:new Date().toISOString()}).then(()=>{}),800)}}
+function addXP(n){S.xp+=n;$('xp').textContent='XP '+S.xp+' · '+rank();save()}
+function rank(){const r=[[0,'Rookie'],[150,'Cashier'],[400,'Analyst'],[800,'Switch master'],[1400,'Scheme guru']];return r.filter(x=>S.xp>=x[0]).pop()[1]}
+let ac=null;function beep(f,d){if(!S.snd)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.value=.04;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+(d||.06))}catch(e){}}
+const ev=(v,c)=>typeof v==='function'?v(c):v;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function chips(){const c=S.ctx,a=[];if(c.inst)a.push({card:'Card',mobile:'Mobile wallet',token:'Token'}[c.inst]);if(c.ctype)a.push(c.ctype);if(c.chn)a.push(CH[c.chn].n);if(c.onus!==undefined&&c.onus!==null)a.push(c.onus?'On-Us':netN(c));if(c.mode&&!c.onus&&c.net)a.push(c.mode+' message');if(c.out)a.push({ok:'approved',decl:'declined',stip:'stand-in'}[c.out]);$('chips').innerHTML=a.map(x=>`<span class="chip">${x}</span>`).join('')}
+
+/* map travel + zoom */
+const POS={ch:A.ch,mer:A.mer,acq:A.acq,net:A.net,iss:A.iss,clr:A.net,stl:A.net};
+function moodC(n){return n==='happy'?'mood-happy':n==='sad'?'mood-sad':''}
+function bub(n){return n==='happy'?'<span class="bub">PAID!</span>':n==='sad'?'<span class="bub">DECLINED</span>':''}
+function face(){const o=S.ctx.out;return o==='decl'?'sad':o?'happy':'person'}
+function mapState(){const w=$('world');w.classList.toggle('onus',S.ctx.onus===true);$('topLbl').textContent=S.ctx.onus===true?'On-Us: the bank is both issuer and acquirer':'Authorization · clearing · settlement';const im=actorsEl.querySelector('[data-k=ch] img');if(im){im.src=url(face());im.parentElement.className='pad '+moodC(face())}}
+function seg(a,b){const k=x=>x==='clr'||x==='stl'?(S.ctx.onus===true?null:'net'):x;a=k(a);b=k(b);if(!a||!b||a===b)return null;if(S.ctx.onus===true&&((a==='acq'&&b==='iss')||(a==='iss'&&b==='acq')))return $('s-acq-iss');return $('s-'+[a,b].sort().join('-'))}
+function travel(from,to,cb){const w=$('world'),r=$('runner');document.body.classList.remove('st');w.style.transition='none';w.style.transform='none';tip.style.display='none';mapState();
+ if(reduce){cb();return}
+ const ph=document.body.dataset.ph,p1=POS[from]||{x:50,y:50},p2=(S.ctx.onus===true&&(to==='clr'||to==='stl'))?{x:50,y:24}:POS[to];r.innerHTML=from==='ch'&&to==='mer'?`<div class="wkm" style="position:relative;width:48px;height:48px"><img class="sp" src="${url('walk1')}" width="48" height="48" style="position:absolute;animation:fr .2s steps(1) infinite"><img class="sp" src="${url('walk2')}" width="48" height="48" style="position:absolute;animation:fr .2s steps(1) infinite reverse"></div>`:img(ph==='clr'?'file':ph==='stl'?'coin':'mail',3);r.style.display='block';r.style.transition='none';r.style.left=p1.x+'%';r.style.top=p1.y+'%';
+ actorsEl.querySelectorAll('.actor').forEach(b=>b.classList.toggle('hot',POS[to]===A[b.dataset.k]));
+ document.querySelectorAll('#world .ln').forEach(l=>l.classList.remove('act'));const sg=seg(from,to);if(sg)sg.classList.add('act');
+ void r.offsetWidth;r.style.transition='';r.style.left=p2.x+'%';r.style.top=p2.y+'%';beep(330,.08);
+ window.scrollTo({top:$('vp').offsetTop-70,behavior:'smooth'});
+ setTimeout(()=>{w.style.transition='';w.style.transformOrigin=p2.x+'% '+p2.y+'%';w.style.transform='scale(3)';beep(660,.1)},850);
+ setTimeout(()=>{r.style.display='none';w.style.transition='none';w.style.transform='none';actorsEl.querySelectorAll('.actor').forEach(b=>b.classList.remove('hot'));if(sg)sg.classList.remove('act');cb()},1600)}
+
+function go(id){const prev=S.node?N[S.node].a:null;S.node=id;S.step=0;const n=N[id];document.body.dataset.ph=phaseOf(id,S.ctx);if(n.end){finish();}
+ const show=()=>{document.body.classList.add('st');render(true);window.scrollTo({top:0})};
+ if(prev!==n.a&&!n.end)travel(prev,n.a,show);else show()}
+
+function pcbar(nid){const el=$('pcbar'),f=PCD[nid];if(!f){el.hidden=true;return}const d=f(S.ctx);el.hidden=false;el.className='pcbar'+(d.on?' on':'');el.innerHTML=`<i class="lamp"></i><b>POWERCARD ${d.on?'ACTIVE':'STANDBY'}</b><span><em style="color:#ff8c1a;font-style:normal">${d.m}</em> · ${d.t.split('. ')[0].replace(/\.$/,'')}.</span>`}
+function scene(nid){const el=$('scene'),c=S.ctx;if(nid!=='mer_chn'&&nid!=='mer_flow'){el.hidden=true;el.innerHTML='';return}
+ const f=nid==='mer_flow'?chn(c).f:null,dest=nid==='mer_chn'?'shop':c.chn==='atm'?'atm':c.chn==='inapp'?'phone':f==='web'?'web':'shop',inside=dest==='shop'||dest==='atm',absent=c.chn==='mit';
+ const sign=nid==='mer_chn'?'MERCHANT DOMAIN':dest==='web'||dest==='phone'?'MERCHANT DOMAIN · ONLINE':dest==='atm'?'ATM · CASH':'MERCHANT DOMAIN · IN-STORE';
+ el.hidden=false;el.innerHTML=`<div class="sign">${sign}</div><div class="dest ${inside?'':'glow'}">${img(dest,5)}</div>${absent?'<div class="hi" style="opacity:1;animation:none">CARDHOLDER ABSENT</div>':`<div class="wk ${inside&&nid==='mer_flow'?'in':''}"><img class="f1" src="${url('walk1')}" width="64" height="64" style="image-rendering:pixelated"><img class="f2" src="${url('walk2')}" width="64" height="64" style="image-rendering:pixelated"></div><div class="hi">${nid==='mer_chn'?'WELCOME!':inside?'ENTERING…':'AT CHECKOUT'}</div>`}`;
+ if(!reduce)beep(300,.05)}
+function render(fresh){const n=N[S.node],c=S.ctx;chips();const ph=phaseOf(S.node,c);document.body.dataset.ph=ph;pcbar(S.node);if(fresh)scene(S.node);
+ $('phase').innerHTML=`<b>${PHN[ph]}</b><div class="rail">${rail(ph,c).map((r,i)=>(i?`<small>${r[1]?'→ '+r[1]+' →':'→'}</small>`:'')+`<span class="${r[0]===n.a?'on':''}">${A[r[0]].n}</span>`).join(' ')}</div>`;
+ $('lvNum').textContent=n.end?'RESULTS':(n.dsp?'BONUS LEVEL':'LEVEL '+n.lv+' / 7')+' · '+(n.a==='clr'?'CLEARING':n.a==='stl'?'SETTLEMENT':A[n.a].n.toUpperCase());
+ $('lvTitle').textContent=ev(n.title,c);
+ const ai=n.a==='clr'?['file']:n.a==='stl'?['coin']:[A[n.a].s,A[n.a].sw];$('lvIcon').innerHTML=img(ai[0],3,ai[1]);$('lvIcon').className='pad';
+ $('who').innerHTML=img(ai[0],4,ai[1])+`<span>${n.a==='clr'?'Clearing':n.a==='stl'?'Settlement':A[n.a].n}</span>`;
+ if(n.end){endScreen();return}
+ const comps=n.comps(c),steps=n.steps(c),st=steps[S.step];
+ if(fresh){$('sin').innerHTML='<div id="pkt"></div>'+comps.map((x,i)=>`<div class="comp ${moodC(x[0])}" data-i="${i}"><div class="pad">${img(x[0],3,x[2]==='blue'?BLUE:null)}</div>${bub(x[0])}<p>${x[1]}</p></div>`).join('')}
+ const cs=[...$('sin').querySelectorAll('.comp')];const vis=new Set(steps.slice(0,S.step+1).map(s=>s.at));cs.forEach((el,i)=>{el.classList.toggle('on',i===st.at);el.classList.toggle('done',vis.has(i)&&i!==st.at)});
+ placePkt(st);if(st.fund)requestAnimationFrame(()=>coins(st.fund[0],st.fund[1]));typeIt(st.t);$('cnt').textContent=`${S.step+1} / ${steps.length}`;
+ const last=S.step===steps.length-1,canBack=S.step>0||S.hist.length>0;
+ $('ctl').innerHTML=`<button class="btn ghost" id="bBack"${canBack?'':' disabled'}>◀ BACK</button><button class="btn alt" id="bDet">DETAILS</button><span class="sp"></span>`+(last&&n.ch?'':`<button class="btn" id="bNext">${last?'CONTINUE ▶':'NEXT ▶'}</button>`);
+ $('choices').innerHTML=last&&n.ch?n.ch(c).map((o,i)=>`<button class="ch" data-i="${i}">${img(o.s,3)}<div><b>${o.l}</b><span>${o.d}</span></div></button>`).join(''):'';
+ $('bBack').onclick=back;$('bDet').onclick=()=>details(S.node);if($('bNext'))$('bNext').onclick=next;
+ $('choices').querySelectorAll('.ch').forEach(b=>b.onclick=()=>{const o=n.ch(c)[+b.dataset.i];S.hist.push({node:S.node,step:S.step,ctx:{...S.ctx}});Object.assign(S.ctx,o.set);addXP(10);beep(880,.08);go(o.go)});
+ window.claude?.hot?.snapshot?.(()=>({node:S.node,step:S.step,ctx:S.ctx}))}
+function placePkt(st){const p=$('pkt'),el=$('sin').querySelector(`.comp[data-i="${st.at}"]`);if(!p||!el)return;const ph=document.body.dataset.ph,lb=st.m?(ph==='rsp'||ph==='rspko'?'◀ '+st.m:ph==='req'?st.m+' ▶':st.m):'';p.innerHTML=img(ph==='clr'?'file':ph==='stl'?'coin':'mail',2)+(lb?`<b>${lb}</b>`:'');requestAnimationFrame(()=>{p.style.left=Math.max(0,el.offsetLeft+el.offsetWidth/2-16)+'px';const sc=$('strip');if(el.offsetLeft<sc.scrollLeft||el.offsetLeft+el.offsetWidth>sc.scrollLeft+sc.clientWidth)sc.scrollLeft=el.offsetLeft-30})}
+addEventListener('resize',()=>{if(S.node&&!N[S.node].end){const st=N[S.node].steps(S.ctx)[S.step];placePkt(st)}});
+function coins(a,b){if(reduce)return;const sin=$('sin'),A1=sin.querySelector(`.comp[data-i="${a}"] .pad`),B1=sin.querySelector(`.comp[data-i="${b}"] .pad`);if(!A1||!B1)return;
+ const c0=el=>[el.parentElement.offsetLeft+el.offsetLeft+el.offsetWidth/2-12,el.parentElement.offsetTop+el.offsetTop+el.offsetHeight/2-12],p=c0(A1),q=c0(B1);
+ for(let i=0;i<6;i++){const im=document.createElement('div');im.className='coinfx';im.innerHTML=img('coin',3/2);sin.appendChild(im);const mid=[(p[0]+q[0])/2,Math.min(p[1],q[1])-46-(i%2)*12];
+  const an=im.animate([{transform:`translate(${p[0]}px,${p[1]}px)`,opacity:0},{transform:`translate(${p[0]}px,${p[1]}px)`,opacity:1,offset:.05},{transform:`translate(${mid[0]}px,${mid[1]}px)`,offset:.5},{transform:`translate(${q[0]}px,${q[1]}px)`,opacity:1,offset:.95},{transform:`translate(${q[0]}px,${q[1]}px)`,opacity:0}],{duration:1100,delay:i*160,easing:'steps(14)',fill:'both'});
+  an.onfinish=()=>im.remove();setTimeout(()=>beep(1200+i*60,.03),i*160+1000)}}
+let tm=null,full='';
+function typeIt(html){const el=$('txt');clearInterval(tm);el.innerHTML=html;full=html;if(reduce)return;const nodes=[];const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);while(w.nextNode())nodes.push([w.currentNode,w.currentNode.nodeValue]);nodes.forEach(x=>x[0].nodeValue='');let i=0,j=0;tm=setInterval(()=>{for(let k=0;k<3;k++){if(i>=nodes.length){clearInterval(tm);return}const [nd,tx]=nodes[i];nd.nodeValue=tx.slice(0,++j);if(j>=tx.length){i++;j=0}}},14)}
+$('txt').onclick=()=>{clearInterval(tm);$('txt').innerHTML=full};
+function next(){const n=N[S.node],steps=n.steps(S.ctx);addXP(5);beep(440);if(S.step<steps.length-1){S.step++;render(false)}else{S.hist.push({node:S.node,step:S.step,ctx:{...S.ctx}});go(n.next(S.ctx))}}
+function back(){beep(250);if(S.step>0){S.step--;render(false);return}const h=S.hist.pop();if(!h)return;S.node=h.node;S.step=h.step;S.ctx=h.ctx;render(true)}
+document.addEventListener('keydown',e=>{if($('modal').classList.contains('open')){if(e.key==='Escape')closeM();return}if(!document.body.classList.contains('st'))return;if(e.key==='ArrowRight'&&$('bNext'))next();if(e.key==='ArrowLeft'&&!$('bBack')?.disabled)back()});
+
+function key(c){return[c.inst,c.ctype,c.chn,c.onus?'onus':c.net,c.onus?'':c.mode,c.out].join('|')}
+function finish(){const c=S.ctx;if(!c.dspDone){const k=key(c);if(!LOG.includes(k)){LOG.push(k);addXP(50)}}else{const k='dispute|'+c.net+'|'+c.dr+'|'+c.dacc;if(!LOG.includes(k)){LOG.push(k);addXP(50)}}save();prog()}
+function endScreen(){$('pcbar').hidden=true;$('scene').hidden=true;const c=S.ctx,isD=!!c.dspDone,ko=c.out==='decl',F=ko?[['sad','Cardholder · declined'],['pos','Terminal'],['star','Scenario cleared']]:[['happy','Cardholder'],['bank','Issuer'],...(c.onus?[]:[['globe',netN(c)]]),['bank','Acquirer','blue'],['shop','Merchant'],['star','+50 XP']];
+ $('phase').innerHTML=`<b>${ko?'NO MONEY MOVED':'FUNDS DELIVERED · CARDHOLDER → MERCHANT'}</b>`;
+ $('sin').innerHTML='<div id="pkt"></div>'+F.map((x,i)=>`<div class="comp on ${moodC(x[0])}" data-i="${i}"><div class="pad">${img(x[0],3,x[2]==='blue'?BLUE:null)}</div>${bub(x[0])}<p>${x[1]}</p></div>`).join('');
+ if(!ko&&!isD)requestAnimationFrame(()=>{for(let i=0;i<F.length-2;i++)setTimeout(()=>coins(i,i+1),i*700)});
+ $('lvIcon').innerHTML=img(ko?'sad':'happy',3);$('lvIcon').className='pad '+moodC(ko?'sad':'happy');$('who').innerHTML=`<div class="${moodC(ko?'sad':'happy')}">${img(ko?'sad':'happy',4)}</div><span>${ko?'Oh no…':'Yay!'}</span>`;
+ typeIt(isD?'Dispute resolved! You followed a <b>'+netN(c)+'</b> chargeback cycle from claim to '+(c.dacc==='acc'?'acceptance':'representment and arbitration')+'.':(c.out==='decl'?'Scenario cleared: a <b>declined</b> authorization stops at the terminal.':'Scenario cleared: from '+(c.inst==='card'?'card':c.inst)+' to merchant account, '+(c.onus?'On-Us':'via '+netN(c)+' in '+c.mode+' message')+'.')+' Take the quiz to lock in the XP.');
+ $('cnt').textContent=LOG.length+' scenario'+(LOG.length>1?'s':'')+' cleared in total';
+ const canD=!isD&&c.out!=='decl'&&!c.onus;
+ $('ctl').innerHTML=`<button class="btn" id="bQ">TAKE THE QUIZ</button>${canD?'<button class="btn alt" id="bD">BONUS: DISPUTE IT</button>':''}<button class="btn ghost" id="bN">NEW SCENARIO</button><button class="btn ghost" id="bL">SCENARIO LOG</button>`;
+ $('choices').innerHTML='';$('bQ').onclick=()=>quiz(pathTags(c));$('bN').onclick=restart;$('bL').onclick=logM;
+ if(canD)$('bD').onclick=()=>{S.ctx.dspDone=false;S.hist=[];go('dsp_claim')}}
+N.dsp_end.next=()=>{S.ctx.dspDone=true;return'end'};
+function restart(){S.node=null;S.ctx={};S.hist=[];chips();mapState();go('ch_inst')}
+
+/* ---------- modal ---------- */
+function openM(h){$('mc').innerHTML=h;$('modal').classList.add('open');$('mx').focus()}
+function closeM(){$('modal').classList.remove('open')}
+$('mx').onclick=closeM;$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeM()});
+
+/* ---------- learning links (db) ---------- */
+let LINKS={},db=null,dbOK=false;
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+function setLinks(arr){LINKS={};arr.forEach(l=>{if(!l||!l.node)return;(LINKS[l.node]=LINKS[l.node]||[]).push(l)});Object.values(LINKS).forEach(a=>a.sort((x,y)=>(x.at||0)-(y.at||0)));if($('modal').classList.contains('open')&&$('lk'))drawLinks($('lk').dataset.n)}
+function localLinks(){try{return JSON.parse(localStorage.getItem('pq_links')||'[]')}catch(e){return[]}}
+setLinks(localLinks());
+/* ---------- Supabase (deployed version) ---------- */
+const SB_CDN='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+async function initSB(){await new Promise((ok,ko)=>{const t=document.createElement('script');t.src=SB_CDN;t.onload=ok;t.onerror=ko;document.head.appendChild(t)});
+ sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey);const subs=[];
+ const refresh=async()=>{const{data,error}=await sb.from('links').select('*').order('at');if(error)return;const snap={docs:data.map(r=>({id:r.id,data:()=>r}))};subs.forEach(f=>f(snap))};
+ addEventListener('focus',refresh);
+ sb.auth.onAuthStateChange((ev,ses)=>{setTimeout(()=>onSession(ses),0)});
+ const{data}=await sb.auth.getSession();await onSession(data.session);
+ return{collection:()=>({onSnapshot:(cb)=>{subs.push(cb);refresh()}}),
+  doc:path=>{const id=path.split('/')[1];return{
+   set:async rec=>{const{error}=await sb.from('links').insert({id,node:rec.node,title:rec.title,url:rec.url,at:rec.at});if(error)throw error;refresh()},
+   delete:async()=>{const{data,error}=await sb.from('links').delete().eq('id',id).select();if(error||!data.length)throw error||new Error('denied');refresh()}}}}}
+async function onSession(ses){const u=ses?.user||null;if(u&&AUTH.user&&u.id===AUTH.user.id&&AUTH.ready)return;AUTH.user=u;AUTH.trainer=false;AUTH.ready=!!u;
+ if(u){const{data}=await sb.from('trainers').select('user_id').eq('user_id',u.id).maybeSingle();AUTH.trainer=!!data;
+  const{data:pr}=await sb.from('progress').select('xp,log').eq('user_id',u.id).maybeSingle();if(pr){S.xp=Math.max(S.xp,pr.xp||0);(pr.log||[]).forEach(k=>{if(!LOG.includes(k))LOG.push(k)})}addXP(0);prog()}
+ S.adm=AUTH.trainer;const b=$('bAdm');b.textContent=u?(AUTH.trainer?'TRAINER':'PROFILE'):'LOGIN';b.classList.toggle('on',!!u)}
+(async()=>{try{db=HAS_SB?await initSB():await window.claude?.use?.('db');if(!db)return;db.collection('links').onSnapshot(s=>{dbOK=true;setLinks([...s.docs.map(d=>({id:d.id,...d.data()})),...localLinks()])},()=>{})}catch(e){}})();
+function drawLinks(nid){const el=$('lk');if(!el)return;const L=LINKS[nid]||[];el.innerHTML=L.length?'<ul class="links">'+L.map(l=>{const u=String(l.url||'');const ok=/^https:\/\//.test(u);return`<li>${ok?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l.title||u)}</a>`:esc(l.title||'')}${S.adm?`<button class="del" data-id="${esc(l.id)}" data-loc="${l.loc?1:''}">DELETE</button>`:''}</li>`}).join('')+'</ul>':'<p class="note">No extra material yet for this step.</p>';
+ el.querySelectorAll('.del').forEach(b=>b.onclick=async()=>{if(b.dataset.loc){const a=localLinks().filter(x=>x.id!==b.dataset.id);try{localStorage.setItem('pq_links',JSON.stringify(a))}catch(e){}setLinks([...(dbOK?Object.values(LINKS).flat().filter(x=>!x.loc):[]),...a]);return}try{await db.doc('links/'+b.dataset.id).delete()}catch(e){$('amsg').textContent=HAS_SB?'Only trainers can delete links.':'Only the owner or editors can delete links.'}})}
+function details(nid){const n=N[nid];beep(500);const T=termsFor(nid);openM(`<h2>${esc(ev(n.title,S.ctx))}</h2>${T.length?`<h3>Related terms</h3><table>${T.map(k=>`<tr><td style="white-space:nowrap;color:var(--gold)">${TERMS[k][0]}</td><td>${TERMS[k][1]}</td></tr>`).join('')}</table>`:''}${upskill(nid)}${n.det?'<h3>Deep dive</h3>'+n.det(S.ctx):''}<h3>Learning material</h3><div id="lk" data-n="${nid}"></div>${S.adm?`<form class="adm" id="af"><b style="font:9px var(--px);color:var(--pink)">TRAINER · ADD A LINK TO THIS STEP</b><input id="aT" placeholder="Title, e.g. Visa BASE II spec – TC 05" required><input id="aU" type="url" placeholder="https://…" required><button class="btn" type="submit">ADD LINK</button><small id="amsg">${db?(HAS_SB?'Saved for every learner. Only trainer accounts can add links.':'Saved for every viewer of this page. Only the owner and editors can add links.'):'Shared storage unavailable here: the link is kept in this browser only.'}</small></form>`:''}`);
+ drawLinks(nid);if($('cpm'))$('cpm').onclick=()=>{navigator.clipboard?.writeText(ACAD).then(()=>$('cpm').textContent='COPIED',()=>$('cpm').textContent=ACAD)};
+ if(S.adm)$('af').onsubmit=async e=>{e.preventDefault();const t=$('aT').value.trim(),u=$('aU').value.trim();if(!/^https:\/\//.test(u)){$('amsg').textContent='Links must start with https://';return}const id='l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),rec={node:nid,title:t,url:u,at:Date.now()};
+  if(db){try{await db.doc('links/'+id).set(rec);$('amsg').textContent='Saved.';$('aT').value='';$('aU').value='';return}catch(err){$('amsg').textContent=HAS_SB?'Not saved: your account does not have trainer rights.':'Not saved: only the owner or editors of this page can add shared links.';return}}
+  const a=localLinks();a.push({id,loc:1,...rec});try{localStorage.setItem('pq_links',JSON.stringify(a))}catch(x){}setLinks([...Object.values(LINKS).flat().filter(x=>!x.loc),...a]);$('amsg').textContent='Saved in this browser.';$('aT').value='';$('aU').value=''}}
+
+/* ---------- quiz ---------- */
+function quiz(tags){const spec=Q.filter(q=>tags.includes(q[0])&&q[0]!=='base'),base=Q.filter(q=>q[0]==='base'),sh=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+ const set=[...sh(spec).slice(0,4),...sh(base)].slice(0,6);let i=0,score=0;
+ const draw=()=>{if(i>=set.length){const xp=score*20;addXP(xp);openM(`<h2>Quiz complete</h2><div class="big">${score} / ${set.length}</div><p>+${xp} XP · rank: <b>${rank()}</b></p><p>${score===set.length?'Perfect run. Try another route to unlock new questions.':'Replay the scenario or open DETAILS on the steps you missed.'}</p><div class="ctl"><button class="btn" id="qr">RETRY QUIZ</button><button class="btn ghost" id="qn">NEW SCENARIO</button></div>`);$('qr').onclick=()=>quiz(tags);$('qn').onclick=()=>{closeM();restart()};beep(990,.15);return}
+  const q=set[i];openM(`<h2>Quiz · question ${i+1} of ${set.length}</h2><p class="qmeta">Score ${score}</p><p style="font-size:24px">${q[1]}</p>${q[2].map((o,k)=>`<button class="qo" data-k="${k}">${o}</button>`).join('')}<p id="qe"></p><div class="ctl"><span class="sp"></span><button class="btn" id="qx" disabled>NEXT ▶</button></div>`);
+  document.querySelectorAll('.qo').forEach(b=>b.onclick=()=>{if($('qx').disabled===false)return;const k=+b.dataset.k;document.querySelectorAll('.qo').forEach((x,j)=>{if(j===q[3])x.classList.add('ok')});if(k===q[3]){score++;beep(880,.1);$('qe').innerHTML='<b style="color:var(--green)">Correct!</b> '+q[4]}else{b.classList.add('ko');beep(160,.2);$('qe').innerHTML='<b style="color:var(--red)">Not quite.</b> '+q[4]}$('qx').disabled=false;$('qx').focus()});
+  $('qx').onclick=()=>{i++;draw()}};draw()}
+
+/* ---------- log / progress ---------- */
+function prog(){const has=f=>LOG.some(f),rows=[['Instruments',['card','mobile','token'].filter(x=>has(k=>k.startsWith(x+'|'))).length,3],['Channels',Object.keys(CH).filter(x=>has(k=>k.split('|')[2]===x)).length,Object.keys(CH).length],['Routes',['onus','visa','mc'].filter(x=>has(k=>k.split('|')[3]===x)).length,3],['Outcomes',['ok','decl','stip'].filter(x=>has(k=>k.endsWith('|'+x))).length,3],['Disputes',['visa','mc'].filter(x=>has(k=>k.startsWith('dispute|'+x))).length,2]];
+ $('prog').innerHTML=rows.map(r=>`<div style="display:flex;justify-content:space-between"><span>${r[0]}</span><span>${r[1]} / ${r[2]}</span></div><div class="bar"><i style="width:${r[1]/r[2]*100}%"></i></div>`).join('')+`<div class="note">${LOG.length} scenarios cleared · ${S.xp} XP · ${rank()}</div>`}
+function logM(){openM(`<h2>Scenario log</h2>${LOG.length?'<ul>'+LOG.map(k=>{const p=k.split('|');if(p[0]==='dispute')return`<li>Dispute · ${p[1]==='mc'?'Mastercard':'Visa'} · ${{fraud:'fraud',nr:'not received',dup:'duplicate'}[p[2]]} · ${p[3]==='acc'?'accepted':'represented'}</li>`;return`<li>${p[0]} · ${p[1]} · ${CH[p[2]]?.n||p[2]} · ${p[3]==='onus'?'On-Us':p[3]==='mc'?'Mastercard':'Visa'}${p[4]?' · '+p[4]:''} · ${{ok:'approved',decl:'declined',stip:'stand-in'}[p[5]]}</li>`}).join('')+'</ul>':'<p>No scenario cleared yet. Press LET\'S GO on the map.</p>'}<h3>Still to try</h3><ul>${Object.keys(CH).filter(x=>!LOG.some(k=>k.split('|')[2]===x)).map(x=>`<li>${CH[x].n}</li>`).join('')||'<li>Every channel done!</li>'}${['onus','visa','mc'].filter(x=>!LOG.some(k=>k.split('|')[3]===x)).map(x=>`<li>Route: ${{onus:'On-Us',visa:'Visa',mc:'Mastercard'}[x]}</li>`).join('')}${['decl','stip'].filter(x=>!LOG.some(k=>k.endsWith('|'+x))).map(x=>`<li>Outcome: ${x==='decl'?'declined':'issuer unavailable (stand-in)'}</li>`).join('')}</ul><div class="ctl"><button class="btn ghost" id="lr">RESET PROGRESS</button></div>`);$('lr').onclick=()=>{LOG=[];S.xp=0;save();addXP(0);prog();closeM()}}
+
+/* ---------- wiring ---------- */
+$('go').onclick=()=>{beep(700,.1);S.ctx={};S.hist=[];S.node=null;mapState();go('ch_inst')};
+$('bMap').onclick=()=>{document.body.classList.remove('st');clearInterval(tm);mapState()};
+$('bLog').onclick=logM;
+$('bSnd').onclick=()=>{S.snd=!S.snd;$('bSnd').classList.toggle('on',!S.snd);$('bSnd').textContent=S.snd?'SND':'MUTE'};
+/* AUTH HOOK: when PayQuest is deployed, connect your identity provider here (SSO / OAuth). Set S.adm=true for trainer roles. */
+function loginM(){if(HAS_SB)return sbLogin();openM(`<h2>Login</h2><p>Learner and trainer sign-in will be connected when PayQuest is deployed on the HPS Academy platform.</p><form class="adm" onsubmit="return false"><input placeholder="Email" disabled><input placeholder="Sign-in will be configured at deployment" disabled><button class="btn" disabled>SIGN IN</button></form><h3>Trainer mode (preview)</h3><p class="note">Until sign-in exists, this switch shows the trainer tools in DETAILS. On this page only the owner and editors can actually save links.</p><div class="ctl"><button class="btn ${S.adm?'ghost':''}" id="tm">${S.adm?'TURN TRAINER MODE OFF':'TURN TRAINER MODE ON'}</button></div><p class="note">Questions: ${ACAD}</p>`);
+ $('tm').onclick=()=>{S.adm=!S.adm;$('bAdm').classList.toggle('on',S.adm);$('bAdm').textContent=S.adm?'TRAINER':'LOGIN';loginM()}}
+function sbLogin(){if(!sb){openM('<h2>Login</h2><p>Connecting to the server…</p>');return}
+ if(AUTH.user){openM(`<h2>Your account</h2><p>${esc(AUTH.user.email||'')}</p><p>Role: <b>${AUTH.trainer?'Trainer':'Learner'}</b></p><p class="note">Your XP and cleared scenarios are saved to your account.${AUTH.trainer?' Open DETAILS on any step to add learning material.':''}</p><div class="ctl"><button class="btn ghost" id="so">SIGN OUT</button></div><p class="note">Questions: ${ACAD}</p>`);$('so').onclick=async()=>{await sb.auth.signOut();closeM()};return}
+ openM(`<h2>Login</h2><form class="adm" id="lf"><input id="le" type="email" autocomplete="email" placeholder="Email" required><input id="lp" type="password" autocomplete="current-password" placeholder="Password (min. 8 characters)" minlength="8"><div class="ctl"><button class="btn" type="submit">SIGN IN</button><button class="btn ghost" type="button" id="lu">CREATE ACCOUNT</button><button class="btn alt" type="button" id="lm">EMAIL ME A SIGN-IN LINK</button></div><small id="lmsg"></small></form><p class="note">Trainer rights are granted by HPS Academy. Questions: ${ACAD}</p>`);
+ const em=()=>$('le').value.trim(),pw=()=>$('lp').value,msg=t=>$('lmsg').textContent=t,red={emailRedirectTo:location.origin+location.pathname};
+ $('lf').onsubmit=async e=>{e.preventDefault();msg('Signing in…');const{error}=await sb.auth.signInWithPassword({email:em(),password:pw()});error?msg(error.message):closeM()};
+ $('lu').onclick=async()=>{if(!em()||pw().length<8)return msg('Enter an email and a password of 8+ characters.');const{error}=await sb.auth.signUp({email:em(),password:pw(),options:red});msg(error?error.message:'Check your inbox to confirm your account.')};
+ $('lm').onclick=async()=>{if(!em())return msg('Enter your email first.');const{error}=await sb.auth.signInWithOtp({email:em(),options:red});msg(error?error.message:'Sign-in link sent: check your inbox.')}}
+$('bAdm').onclick=loginM;
+$('hpsLogo').src=logoURL('#fff4e0');
+addXP(0);prog();
+const boot=d=>{if(d&&d.node&&N[d.node]&&!N[d.node].end){S.ctx=d.ctx||{};S.node=d.node;S.step=d.step||0;mapState();document.body.classList.add('st');render(true)}};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
