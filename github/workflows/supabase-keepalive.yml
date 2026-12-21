@@ -1,0 +1,36 @@
+# Keeps the Supabase free-tier project active.
+# Supabase pauses free projects after about a week without activity;
+# this workflow runs a small read query twice a week.
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: "17 6 * * 1,4"   # Mondays and Thursdays, 06:17 UTC
+  workflow_dispatch:          # "Run workflow" button for a manual test
+
+permissions:
+  contents: read
+  actions: write              # lets the keepalive step stop GitHub from disabling this schedule
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Query Supabase
+        run: |
+          # Read the public project URL and publishable key from config.js
+          URL=$(grep -oE 'supabaseUrl: *"[^"]+"' config.js | sed -E 's/.*"([^"]+)"/\1/')
+          KEY=$(grep -oE 'supabaseAnonKey: *"[^"]+"' config.js | sed -E 's/.*"([^"]+)"/\1/')
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "Supabase URL or key missing in config.js"; exit 1; fi
+          STATUS=$(curl -s -o /tmp/out.json -w "%{http_code}" \
+            "$URL/rest/v1/links?select=id&limit=1" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+          echo "HTTP $STATUS"; cat /tmp/out.json; echo
+          if [ "$STATUS" -ge 300 ]; then echo "Supabase did not answer correctly"; exit 1; fi
+
+      # GitHub disables scheduled workflows in repos with no activity for 60 days.
+      # This step re-enables the workflow through the API so the schedule keeps running.
+      - name: Keep this schedule enabled
+        uses: liskin/gh-workflow-keepalive@v1
